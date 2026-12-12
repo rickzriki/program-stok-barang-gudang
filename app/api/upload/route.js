@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
-import { put } from '@vercel/blob';
+import { redisSet } from '@/lib/db';
 
-// Upload foto sparepart ke Vercel Blob. Dipakai oleh kotak "Foto Sparepart"
-// di form Tambah/Edit Sparepart. Mengembalikan URL publik blob.
+// Upload foto sparepart: disimpan base64 di Upstash Redis kunci
+// "foto-sparepart:<id>" (nilai JSON {type, data}), disajikan lewat
+// /api/foto/<id>. Dipakai oleh kotak "Foto Sparepart" di form
+// Tambah/Edit Sparepart. Mengembalikan { ok: true, url }.
 export async function POST(req) {
   try {
     const form = await req.formData();
@@ -14,9 +16,10 @@ export async function POST(req) {
       return NextResponse.json({ ok: false, error: 'file terlalu besar (maks 5 MB)' }, { status: 400 });
     }
     const ext = (file.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
-    const nama = `foto-sparepart/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const blob = await put(nama, file, { access: 'public', contentType: file.type });
-    return NextResponse.json({ ok: true, url: blob.url });
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    const data = Buffer.from(await file.arrayBuffer()).toString('base64');
+    await redisSet(`foto-sparepart:${id}`, JSON.stringify({ type: file.type, data }));
+    return NextResponse.json({ ok: true, url: `/api/foto/${id}` });
   } catch (e) {
     return NextResponse.json({ ok: false, error: 'upload gagal' }, { status: 500 });
   }
