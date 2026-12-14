@@ -130,11 +130,16 @@ export default function Page() {
   const [periodeAktif, setPeriodeAktif] = useState(null);
   const [mingguRangkuman, setMingguRangkuman] = useState(null);
 
+  const savingRef = useRef(false);
+  const saveSeqRef = useRef(0);
+  const loadedRef = useRef(false);
+
   const load = async () => {
     setLoading(true);
     try {
       const r = await fetch('/api/data', { cache: 'no-store' });
       setDoc(await r.json());
+      loadedRef.current = true;
     } catch { setErr('Gagal memuat data.'); }
     setLoading(false);
   };
@@ -145,14 +150,58 @@ export default function Page() {
     }
   }, []);
 
+  // Segarkan data saat halaman kembali terlihat / difokuskan, supaya
+  // halaman yang terbuka lama tidak bekerja dari data basi.
+  useEffect(() => {
+    const refresh = async () => {
+      if (!loadedRef.current || savingRef.current || document.hidden) return;
+      try {
+        const r = await fetch('/api/data', { cache: 'no-store' });
+        const d = await r.json();
+        if (!savingRef.current && d && Array.isArray(d.items)) setDoc(d);
+      } catch {}
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
   const save = async (next) => {
+    // Sebutkan id yang benar-benar diubah/dihapus supaya server hanya
+    // menerapkan perubahan itu ke data tersimpan — salinan basi di halaman
+    // ini tidak menimpa perubahan perangkat lain.
+    const diffList = (prevList, nextList) => {
+      const prevById = new Map((prevList || []).map(x => [x.id, JSON.stringify(x)]));
+      const nextIds = new Set((nextList || []).map(x => x.id));
+      return {
+        changed: (nextList || []).filter(x => prevById.get(x.id) !== JSON.stringify(x)).map(x => x.id),
+        deleted: (prevList || []).filter(x => !nextIds.has(x.id)).map(x => x.id),
+      };
+    };
+    const _merge = {
+      items: diffList(doc.items, next.items),
+      masuk: diffList(doc.masuk, next.masuk),
+      keluar: diffList(doc.keluar, next.keluar),
+    };
+    const seq = ++saveSeqRef.current;
+    savingRef.current = true;
     setSaving(true); setErr('');
     try {
-      const r = await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) });
+      const r = await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...next, _merge }) });
       if (!r.ok) throw new Error();
-      setDoc(next);
+      const data = await r.json().catch(() => null);
+      // Pakai dokumen hasil gabungan dari server (berisi perubahan
+      // perangkat lain juga), kecuali bila sudah ada simpanan lebih baru.
+      if (data && data.doc && seq === saveSeqRef.current) setDoc(data.doc);
+      else if (seq === saveSeqRef.current) setDoc(next);
     } catch { setErr('Gagal menyimpan. Coba lagi.'); }
-    setSaving(false);
+    if (seq === saveSeqRef.current) {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   const itemName = (id) => {

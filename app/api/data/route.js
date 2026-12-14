@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { readDoc, writeDoc } from '@/lib/db';
+import { readDoc, readDocStrict, writeDoc } from '@/lib/db';
+import { mergeDocs } from '@/lib/merge';
 
 export async function GET() {
   const doc = await readDoc();
@@ -13,11 +14,23 @@ export async function POST(req) {
   } catch {
     return NextResponse.json({ ok: false, error: 'bad json' }, { status: 400 });
   }
-  const doc = {
+  const incoming = {
     items: Array.isArray(body.items) ? body.items : [],
     masuk: Array.isArray(body.masuk) ? body.masuk : [],
     keluar: Array.isArray(body.keluar) ? body.keluar : [],
   };
-  await writeDoc(doc);
-  return NextResponse.json({ ok: true });
+  // Gabungkan dengan dokumen tersimpan: hanya perubahan yang disebut klien
+  // (body._merge) yang diterapkan, supaya halaman lama / perangkat lain
+  // tidak menimpa data. Bila dokumen tersimpan gagal dibaca, batalkan
+  // simpan (jangan menimpa).
+  let merged;
+  try {
+    const serverDoc = await readDocStrict();
+    merged = mergeDocs(serverDoc, incoming, body._merge);
+  } catch {
+    return NextResponse.json({ ok: false, error: 'read failed' }, { status: 500 });
+  }
+  await writeDoc(merged);
+  // Kembalikan dokumen hasil gabungan agar klien bisa menyegarkan tampilannya.
+  return NextResponse.json({ ok: true, doc: merged });
 }
