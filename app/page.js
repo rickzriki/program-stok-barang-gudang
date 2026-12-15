@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -608,6 +609,119 @@ export default function Page() {
       .slice(0, 8);
   }, [doc]);
 
+
+  /* ---------- Export Excel (per menu + Export Semua di Beranda) ---------- */
+  const namaKat = (kat) => (kat === 'sparepart' ? 'Sparepart Mesin' : 'Gudang');
+  const itemsKat = (kat) => doc.items.filter(it => kategoriItem(it) === kat)
+    .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id'));
+  const entriKat = (list, kat) => list.filter(e => kategoriEntri(e) === kat)
+    .sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+  function sheetFromAoa(wb, name, aoa, cols) {
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    if (cols) ws['!cols'] = cols.map(wch => ({ wch }));
+    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+    return ws;
+  }
+  function stokAoa(kat, items) {
+    const list = items || itemsKat(kat);
+    const aoa = [[`STOK ${namaKat(kat).toUpperCase()} — PT. MELEO MAHKOTA ABADI`], [`Diunduh ${fmtDate(today())}`], [],
+      ['NO', 'KODE', 'NAMA BARANG', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']];
+    list.forEach((it, i) => aoa.push([i + 1, it.kode || '', it.nama || '', it.satuan || '', bulat4(it.stok || 0),
+      formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']));
+    aoa.push([]); aoa.push(['TOTAL JENIS', list.length]);
+    return aoa;
+  }
+  function entriAoa(jenis, kat, list) {
+    const rows = list || entriKat(jenis === 'masuk' ? doc.masuk : doc.keluar, kat);
+    const aoa = [[`${namaKat(kat).toUpperCase()} ${jenis.toUpperCase()} — PT. MELEO MAHKOTA ABADI`], [`Diunduh ${fmtDate(today())}`], [],
+      ['NO', 'TANGGAL', 'KODE', 'NAMA BARANG', 'JUMLAH', 'SATUAN', 'JUMLAH KEMASAN', jenis === 'masuk' ? 'DITERIMA OLEH' : 'DIAMBIL OLEH', 'KETERANGAN']];
+    rows.forEach((e, i) => {
+      const it = itemById[e.itemId];
+      aoa.push([i + 1, e.tanggal || '', it ? (it.kode || '') : '', it ? it.nama : '(dihapus)',
+        bulat4(e.jumlah || 0), e.satuanEntri || (it ? (it.satuan || '') : ''), bulat4(jmlKemasan(e)), e.oleh || '', e.ket || '']);
+    });
+    aoa.push([]); aoa.push(['TOTAL CATATAN', rows.length]);
+    return aoa;
+  }
+  function rekapAoa(kat, mode, tahun) {
+    const inYear = (e) => new Date(e.tanggal + 'T00:00:00').getFullYear() === tahun;
+    const masuk = entriKat(doc.masuk, kat).filter(inYear);
+    const keluar = entriKat(doc.keluar, kat).filter(inYear);
+    const keyOf = (tgl) => { const d = new Date(tgl + 'T00:00:00'); return mode === 'minggu' ? 'w' + weekOf(d) : 'm' + d.getMonth(); };
+    const per = {};
+    const slot = (k) => (per[k] = per[k] || { trxMasuk: 0, totMasuk: 0, trxKeluar: 0, totKeluar: 0 });
+    masuk.forEach(e => { const x = slot(keyOf(e.tanggal)); x.trxMasuk++; x.totMasuk += jmlKemasan(e); });
+    keluar.forEach(e => { const x = slot(keyOf(e.tanggal)); x.trxKeluar++; x.totKeluar += jmlKemasan(e); });
+    const label = (key) => mode === 'minggu'
+      ? `Minggu ${key.slice(1)} (${weekRange(tahun, +key.slice(1))})`
+      : new Date(tahun, +key.slice(1), 1).toLocaleDateString('id-ID', { month: 'long' });
+    const aoa = [[`REKAP ${namaKat(kat).toUpperCase()} ${mode === 'minggu' ? 'PER MINGGU' : 'PER BULAN'} ${tahun} — PT. MELEO MAHKOTA ABADI`], [`Diunduh ${fmtDate(today())}`], [],
+      [mode === 'minggu' ? 'MINGGU' : 'BULAN', 'CATATAN MASUK', 'TOTAL MASUK', 'CATATAN KELUAR', 'TOTAL KELUAR', 'SELISIH']];
+    Object.entries(per).sort((a, b) => parseInt(a[0].slice(1), 10) - parseInt(b[0].slice(1), 10))
+      .forEach(([key, v]) => aoa.push([label(key), v.trxMasuk, bulat4(v.totMasuk), v.trxKeluar, bulat4(v.totKeluar), bulat4(v.totMasuk - v.totKeluar)]));
+    aoa.push([]);
+    aoa.push(['TOTAL', masuk.length, bulat4(masuk.reduce((a, e) => a + jmlKemasan(e), 0)),
+      keluar.length, bulat4(keluar.reduce((a, e) => a + jmlKemasan(e), 0)),
+      bulat4(masuk.reduce((a, e) => a + jmlKemasan(e), 0) - keluar.reduce((a, e) => a + jmlKemasan(e), 0))]);
+    return aoa;
+  }
+  const colsStok = [5, 12, 46, 10, 12, 18, 13, 11, 16, 15, 12];
+  const colsEntri = [5, 13, 12, 46, 12, 10, 15, 18, 40];
+  const colsRekap = [34, 15, 14, 16, 14, 12];
+  function buatWb(judul) {
+    const wb = XLSX.utils.book_new();
+    wb.Props = { Title: judul, Subject: 'Program Stok Barang Gudang PT Meleo Mahkota Abadi', Creator: 'Program Stok Barang Gudang — PT. Meleo Mahkota Abadi', CreatedDate: new Date() };
+    return wb;
+  }
+  function exportMenuXlsx() {
+    try {
+      const wb = buatWb(`Stok ${namaKat(kategori)} — ${tab}`);
+      if (tab === 'stok') {
+        sheetFromAoa(wb, `Stok ${namaKat(kategori)}`, stokAoa(kategori, stokUrut), colsStok);
+      } else if (tab === 'masuk' || tab === 'keluar') {
+        sheetFromAoa(wb, `${namaKat(kategori)} ${tab === 'masuk' ? 'Masuk' : 'Keluar'}`,
+          entriAoa(tab, kategori, tab === 'masuk' ? masukUrut : keluarUrut), colsEntri);
+      } else if (tab === 'rekap') {
+        sheetFromAoa(wb, `Rekap ${namaKat(kategori)}`, rekapAoa(kategori, rekapMode, rekapTahun), colsRekap);
+        if (rincian && rincian.length) {
+          const aoa = [[`RINCIAN PER ${labelObjek.toUpperCase()} — ${labelPeriode(periodeAktif.key)} ${rekapTahun}`], [],
+            ['NO', 'KODE', 'NAMA BARANG', 'MASUK', 'KELUAR', 'SELISIH']];
+          rincian.forEach((r, i) => aoa.push([i + 1, r.kode || '', r.nama, bulat4(r.masuk), bulat4(r.keluar), bulat4(r.selisih)]));
+          sheetFromAoa(wb, 'Rincian Periode', aoa, [5, 12, 46, 12, 12, 12]);
+        }
+      } else return;
+      XLSX.writeFile(wb, `Stok-Barang-Gudang_${namaKat(kategori).replace(/\s+/g, '-')}-${tab}_${today()}.xlsx`);
+    } catch { setErr('Gagal membuat file Excel. Coba lagi.'); }
+  }
+  function exportSemuaXlsx() {
+    try {
+      const wb = buatWb('Export Semua Stok Barang Gudang');
+      const ring = [['RINGKASAN STOK BARANG GUDANG — PT. MELEO MAHKOTA ABADI'], [`Diunduh ${fmtDate(today())}`], [],
+        ['', 'GUDANG', 'SPAREPART MESIN', 'TOTAL']];
+      const g = statsPerKategori.gudang, sp = statsPerKategori.sparepart;
+      ring.push(['Jenis barang', g.jenis, sp.jenis, stats.jenis]);
+      ring.push(['Total unit stok', bulat4(g.totalUnit), bulat4(sp.totalUnit), bulat4(stats.totalUnit)]);
+      ring.push(['Masuk bulan ini (unit)', bulat4(g.masukBulan), bulat4(sp.masukBulan), bulat4(stats.masukBulan)]);
+      ring.push(['Keluar bulan ini (unit)', bulat4(g.keluarBulan), bulat4(sp.keluarBulan), bulat4(stats.keluarBulan)]);
+      ring.push(['Catatan masuk', g.catatanMasuk, sp.catatanMasuk, stats.catatanMasuk]);
+      ring.push(['Catatan keluar', g.catatanKeluar, sp.catatanKeluar, stats.catatanKeluar]);
+      ring.push(['Stok menipis', g.hampirHabis, sp.hampirHabis, stats.hampirHabis]);
+      ring.push(['Stok habis', g.habis, sp.habis, stats.habis]);
+      sheetFromAoa(wb, 'Ringkasan', ring, [30, 18, 18, 18]);
+      sheetFromAoa(wb, 'Stok Gudang', stokAoa('gudang'), colsStok);
+      sheetFromAoa(wb, 'Masuk Gudang', entriAoa('masuk', 'gudang'), colsEntri);
+      sheetFromAoa(wb, 'Keluar Gudang', entriAoa('keluar', 'gudang'), colsEntri);
+      sheetFromAoa(wb, 'Stok Sparepart', stokAoa('sparepart'), colsStok);
+      sheetFromAoa(wb, 'Masuk Sparepart', entriAoa('masuk', 'sparepart'), colsEntri);
+      sheetFromAoa(wb, 'Keluar Sparepart', entriAoa('keluar', 'sparepart'), colsEntri);
+      const tahun = new Date().getFullYear();
+      const rekap = [...rekapAoa('gudang', 'bulan', tahun), [], [], ...rekapAoa('sparepart', 'bulan', tahun)];
+      sheetFromAoa(wb, 'Rekap', rekap, colsRekap);
+      XLSX.writeFile(wb, `Stok-Barang-Gudang_Export-Semua_${today()}.xlsx`);
+    } catch { setErr('Gagal membuat file Excel. Coba lagi.'); }
+  }
+  const btnExport = { ...S.btn, background: '#eef2f7', color: GREEN, padding: '10px 16px', fontSize: 14 };
+
   return (
     <div>
       <header style={S.header}>
@@ -664,6 +778,12 @@ export default function Page() {
                     <div style={S.statVal}>{s.val}</div>
                   </div>
                 ))}
+              </div>
+
+              <div style={S.panel}>
+                <h3 style={S.h3}>Export Excel</h3>
+                <p style={{ ...S.muted, margin: '-8px 0 14px' }}>Satu file rangkuman sekaligus: Ringkasan, Stok Gudang, Masuk Gudang, Keluar Gudang, Stok Sparepart, Masuk Sparepart, Keluar Sparepart, dan Rekap. Tiap menu juga punya tombol Export Excel sendiri.</p>
+                <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff', fontSize: 16, padding: '12px 22px' }} onClick={exportSemuaXlsx}>Export Semua (.xlsx)</button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginBottom: 16 }}>
@@ -752,7 +872,8 @@ export default function Page() {
                     <option value="stok-asc">Stok tersedikit (Menipis → Habis)</option>
                   </select>
                 </div>
-                <button style={{ ...S.btn, background: GREEN, color: '#fff', marginLeft: 'auto' }} onClick={bukaFormTambah}>+ Tambah {labelObjek}</button>
+                <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
+                <button style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={bukaFormTambah}>+ Tambah {labelObjek}</button>
               </div>
 
               {tampilForm && (
@@ -1016,7 +1137,8 @@ export default function Page() {
               </div>
 
               <h3 style={S.h3b}>Riwayat {labelObjek} {tab === 'masuk' ? 'Masuk' : 'Keluar'}</h3>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" style={btnExport} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Urutkan:</span>
                   <select
@@ -1092,6 +1214,7 @@ export default function Page() {
                     {tahunTersedia.map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </div>
+                <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
               </div>
 
               <div style={S.statGrid}>
