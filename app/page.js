@@ -378,7 +378,8 @@ export default function Page() {
 
   const stokUrut = useMemo(() => {
     const arr = [...stokTampil];
-    if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
+    if (sortStok === 'kategori-az') arr.sort((a, b) => kategoriDari(a).localeCompare(kategoriDari(b), 'id', { sensitivity: 'base' }) || (a.nama || '').localeCompare(b.nama || '', 'id'));
+    else if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
     else if (sortStok === 'stok-desc') arr.sort((a, b) => (b.stok || 0) - (a.stok || 0));
     else if (sortStok === 'stok-asc') {
       const peringkatStatus = (it) => {
@@ -988,6 +989,7 @@ export default function Page() {
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
                     <option value="nama-az">Nama A–Z</option>
                     <option value="nama-za">Nama Z–A</option>
+                    {kategori === 'gudang' && <option value="kategori-az">Kategori A–Z</option>}
                     <option value="stok-desc">Stok terbanyak</option>
                     <option value="stok-asc">Stok tersedikit (Menipis → Habis)</option>
                   </select>
