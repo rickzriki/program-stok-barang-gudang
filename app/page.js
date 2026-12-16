@@ -39,10 +39,12 @@ const KATS = [
   { id: 'sparepart', menu: 'Menu Sparepart Mesin', objek: 'Sparepart', objekKecil: 'sparepart' },
 ];
 
-/* ---------- Grup barang (menu Gudang, 16 Des 2026; Kelola Grup 16 Des 2026) ---------- */
-// Daftar grup kini tersimpan di data program (doc.grupList: [{id, nama}]),
-// dikelola lewat menu Kelola Grup. Daftar di bawah hanya benih awal bila
-// data belum punya grupList.
+/* ---------- Kategori catatan + Jenis Bahan (menu Gudang) ---------- */
+// Pembagian grup dihilangkan 16 Des 2026 atas keputusan Rizky: opsi
+// Stok Barang tinggal Jenis Bahan (Semua/Baku/Penolong/Jadi). Nama grup
+// lama menjadi kolom Kategori sebagai catatan keterangan saja pada tiap
+// barang, tanpa menu kelola dan tanpa saringan. Data grup lama
+// (doc.grupList) tetap tersimpan sebagai asal kategori/jenis bahan.
 const GRUP_BAWAAN = [
   'Plastik', 'Spunbond & Tali', 'Benang & Resleting', 'Sendok & Alat Makan',
   'Kertas & Tissue', 'Mika', 'Pigmen, Pasta & Tinta', 'Dus & Box',
@@ -50,9 +52,9 @@ const GRUP_BAWAAN = [
   'Kemasan Makanan', 'Sterofoam & Foam', 'Balon', 'Minyak',
   'Label & ID Card', 'Sarung Tangan & Masker', 'Lainnya',
 ];
-// Tebak grup dari nama barang; urutan aturan penting (mis. Mika sebelum Dus
+// Tebak kategori catatan dari nama barang; urutan aturan penting (mis. Mika sebelum Dus
 // agar "DUS+TUTUP MIKA" masuk Mika, Kemasan Makanan sebelum Dus & Box).
-const klasifikasiGrup = (nama) => {
+const klasifikasiKategori = (nama) => {
   const n = ' ' + (nama || '').toUpperCase() + ' ';
   const ada = (...ks) => ks.some(k => n.includes(k));
   if (ada('SPUNBOND', 'TALI')) return 'Spunbond & Tali';
@@ -74,10 +76,10 @@ const klasifikasiGrup = (nama) => {
   if (ada('ID CARD', 'LABEL', 'STIKER')) return 'Label & ID Card';
   return 'Lainnya';
 };
-/* Jenis bahan per grup (16 Des 2026): Bahan Baku / Bahan Penolong /
-   Bahan Jadi. Pembagian awal sebisa rui; Rizky mengoreksi lewat
-   Kelola Grup. Lainnya = penampung belum dipilah (jenis kosong),
-   hanya tampil di pilihan Semua Barang. */
+/* Jenis bahan tiap barang: Bahan Baku / Bahan Penolong / Bahan Jadi.
+   Barang lama mengikuti jenis bahan grup lamanya; Rizky mengoreksi lewat
+   kolom Jenis Bahan di form edit barang. Lainnya = belum dipilah
+   (jenis kosong), hanya tampil di pilihan Semua Barang. */
 const JENIS_BAHAN = [
   { id: 'baku', label: 'Bahan Baku' },
   { id: 'penolong', label: 'Bahan Penolong' },
@@ -96,7 +98,7 @@ const JENIS_BAWAAN = {
 };
 const jenisGrup = (g) => (g && JENIS_BAHAN.some(j => j.id === g.jenisBahan) ? g.jenisBahan : (JENIS_BAWAAN[g && g.nama] || ''));
 const GRUP_BAWAAN_LIST = GRUP_BAWAAN.map((nama, i) => ({ id: 'grup-bawaan-' + (i + 1), nama, jenisBahan: JENIS_BAWAAN[nama] || '' }));
-const grupItem = (it, namaGrup) => (it && (namaGrup || GRUP_BAWAAN).includes(it.grup) ? it.grup : 'Lainnya');
+const kategoriCatatanItem = (it) => (it && (it.kategoriBarang || it.grup)) || 'Lainnya';
 
 const GREEN = '#15803d';
 const GREEN_DARK = '#166534';
@@ -160,15 +162,7 @@ export default function Page() {
   const [sortStok, setSortStok] = useState('nama-az');
   const [sortMasuk, setSortMasuk] = useState('tgl-baru');
   const [sortKeluar, setSortKeluar] = useState('tgl-baru');
-  const [grupFilter, setGrupFilter] = useState('semua');
   const [jenisFilter, setJenisFilter] = useState('semua'); // semua | baku | penolong | jadi
-  const [fGrupBaruJenis, setFGrupBaruJenis] = useState('baku');
-  const [fGrupEditJenis, setFGrupEditJenis] = useState('baku');
-  const [tampilKelolaGrup, setTampilKelolaGrup] = useState(false);
-  const [fGrupBaru, setFGrupBaru] = useState('');
-  const [editGrupId, setEditGrupId] = useState(null);
-  const [fGrupEdit, setFGrupEdit] = useState('');
-  const [grupErr, setGrupErr] = useState('');
   const [tampilForm, setTampilForm] = useState(false);
   const [editId, setEditId] = useState(null);
   const [fKode, setFKode] = useState('');
@@ -180,8 +174,10 @@ export default function Page() {
   const [fIsi, setFIsi] = useState('');
   const [fSatuanIsi, setFSatuanIsi] = useState('');
   const [fFoto, setFFoto] = useState('');
-  const [fGrup, setFGrup] = useState('Lainnya');
-  const grupManualRef = useRef(false); // true bila pengguna memilih grup sendiri di form
+  const [fKategori, setFKategori] = useState('Lainnya');
+  const [fJenisBahan, setFJenisBahan] = useState('');
+  const kategoriManualRef = useRef(false); // true bila pengguna mengisi kategori sendiri di form
+  const jenisManualRef = useRef(false); // true bila pengguna memilih jenis bahan sendiri di form
   const [uploadFoto, setUploadFoto] = useState(false);
   const [fotoLihat, setFotoLihat] = useState(null); // { src, nama } — foto yang sedang dilihat ukuran besar
 
@@ -254,8 +250,8 @@ export default function Page() {
         deleted: (prevList || []).filter(x => !nextIds.has(x.id)).map(x => x.id),
       };
     };
-    // Daftar grup aktif: dari data tersimpan, atau benih 18 grup bawaan
-    // bila data lama belum punya grupList (ikut tersimpan pada simpan pertama).
+    // Data grup lama tetap dipertahankan apa adanya (asal kategori/jenis
+    // bahan barang lama); tidak ada lagi menu kelola grup.
     const grupAktif = (Array.isArray(doc.grupList) && doc.grupList.length) ? doc.grupList : GRUP_BAWAAN_LIST;
     const nextGrup = Array.isArray(next.grupList) && next.grupList.length ? next.grupList : grupAktif;
     const _merge = {
@@ -351,53 +347,38 @@ export default function Page() {
   };
 
   const grupListAktif = (Array.isArray(doc.grupList) && doc.grupList.length) ? doc.grupList : GRUP_BAWAAN_LIST;
-  // Susunan gulir opsi grup A–Z (16 Des 2026): saringan grup, dropdown
-  // tambah/edit barang, dan daftar Kelola Grup semuanya urut abjad.
-  const grupListUrut = [...grupListAktif].sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' }));
-  const namaGrupAktif = grupListAktif.map(g => g.nama);
-  const grupDari = (it) => grupItem(it, namaGrupAktif);
-  const jenisDariNamaGrup = (nama) => jenisGrup(grupListAktif.find(g => g.nama === nama) || { nama });
-  const jenisDariItem = (it) => jenisDariNamaGrup(grupDari(it));
-  // Grup yang tampil mengikuti pilihan jenis bahan; Semua Barang = semua grup.
-  const grupListJenis = jenisFilter === 'semua' ? grupListUrut : grupListUrut.filter(g => jenisGrup(g) === jenisFilter);
+  // Kategori = catatan keterangan saja (nama grup lama), tidak menyaring.
+  const kategoriDari = (it) => kategoriCatatanItem(it);
+  const jenisDariNamaKategori = (nama) => jenisGrup(grupListAktif.find(g => g.nama === nama) || { nama });
+  const jenisDariItem = (it) => (it && JENIS_BAHAN.some(j => j.id === it.jenisBahan) ? it.jenisBahan : jenisDariNamaKategori(kategoriDari(it)));
+  // Pilihan kategori yang sudah ada (untuk datalist form barang), A-Z.
+  const daftarKategori = useMemo(() => {
+    const set = new Set(grupListAktif.map(g => g.nama));
+    doc.items.forEach(it => { if (kategoriItem(it) === 'gudang') set.add(kategoriDari(it)); });
+    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+  }, [doc.items, doc.grupList]);
   const jenisCounts = useMemo(() => {
     const m = { semua: 0, baku: 0, penolong: 0, jadi: 0 };
     doc.items.forEach(it => {
       if (kategoriItem(it) !== 'gudang') return;
       m.semua++;
-      const j = jenisGrup(grupListAktif.find(g => g.nama === grupItem(it, namaGrupAktif)) || {});
+      const j = jenisDariItem(it);
       if (m[j] !== undefined) m[j]++;
     });
     return m;
   }, [doc.items, doc.grupList]);
-  const pilihJenis = (j) => {
-    setJenisFilter(j);
-    // Saringan grup yang tidak masuk jenis terpilih dikembalikan ke Semua Grup.
-    if (j !== 'semua' && grupFilter !== 'semua' && jenisDariNamaGrup(grupFilter) !== j) setGrupFilter('semua');
-  };
-
-  const grupCounts = useMemo(() => {
-    const m = {};
-    doc.items.forEach(it => {
-      if (kategoriItem(it) !== 'gudang') return;
-      const g = grupItem(it, namaGrupAktif);
-      m[g] = (m[g] || 0) + 1;
-    });
-    return m;
-  }, [doc.items, doc.grupList]);
+  const pilihJenis = (j) => setJenisFilter(j);
 
   const stokTampil = itemsAktif.filter(it => {
     if (kategori === 'gudang' && jenisFilter !== 'semua' && jenisDariItem(it) !== jenisFilter) return false;
-    if (kategori === 'gudang' && grupFilter !== 'semua' && grupDari(it) !== grupFilter) return false;
     const q = cari.trim().toLowerCase();
     if (!q) return true;
-    return (it.nama || '').toLowerCase().includes(q) || (it.kode || '').toLowerCase().includes(q);
+    return (it.nama || '').toLowerCase().includes(q) || (it.kode || '').toLowerCase().includes(q) || kategoriDari(it).toLowerCase().includes(q);
   });
 
   const stokUrut = useMemo(() => {
     const arr = [...stokTampil];
-    if (sortStok === 'grup-nama') arr.sort((a, b) => grupDari(a).localeCompare(grupDari(b), 'id') || (a.nama || '').localeCompare(b.nama || '', 'id'));
-    else if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
+    if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
     else if (sortStok === 'stok-desc') arr.sort((a, b) => (b.stok || 0) - (a.stok || 0));
     else if (sortStok === 'stok-asc') {
       const peringkatStatus = (it) => {
@@ -423,7 +404,7 @@ export default function Page() {
   const keluarUrut = useMemo(() => urutRiwayat(keluarAktif, sortKeluar), [keluarAktif, sortKeluar]);
 
   const resetForm = () => {
-    setFKode(''); setFSatuan(''); setFNama(''); setFStokAwal('0'); setFStokMin('0'); setFLokasi(''); setFIsi(''); setFSatuanIsi(''); setFFoto(''); setFGrup('Lainnya'); grupManualRef.current = false; setEditId(null);
+    setFKode(''); setFSatuan(''); setFNama(''); setFStokAwal('0'); setFStokMin('0'); setFLokasi(''); setFIsi(''); setFSatuanIsi(''); setFFoto(''); setFKategori('Lainnya'); setFJenisBahan(''); kategoriManualRef.current = false; jenisManualRef.current = false; setEditId(null);
   };
   const bukaFormTambah = () => { resetForm(); setTampilForm(true); };
   const bukaFormEdit = (it) => {
@@ -433,7 +414,7 @@ export default function Page() {
     setFIsi(it.isi ? String(it.isi) : '');
     setFSatuanIsi((it.satuanIsi || '').toUpperCase());
     setFFoto(it.foto || '');
-    setFGrup(grupDari(it)); grupManualRef.current = true;
+    setFKategori(kategoriDari(it)); setFJenisBahan(jenisDariItem(it)); kategoriManualRef.current = true; jenisManualRef.current = true;
     setTampilForm(true);
   };
   const tutupForm = () => { setTampilForm(false); resetForm(); };
@@ -487,7 +468,11 @@ export default function Page() {
       satuanIsi: fSatuanIsi.trim(),
       lokasi: fLokasi.trim(),
       foto: fFoto.trim(),
-      grup: (editId ? kategoriItem(doc.items.find(i => i.id === editId)) : kategori) === 'gudang' ? fGrup : undefined,
+      // Kategori catatan + jenis bahan tersimpan pada barangnya; field
+      // grup lama ikut diselaraskan agar data lama tetap terbaca.
+      kategoriBarang: (editId ? kategoriItem(doc.items.find(i => i.id === editId)) : kategori) === 'gudang' ? (fKategori.trim() || 'Lainnya') : undefined,
+      jenisBahan: (editId ? kategoriItem(doc.items.find(i => i.id === editId)) : kategori) === 'gudang' ? fJenisBahan : undefined,
+      grup: (editId ? kategoriItem(doc.items.find(i => i.id === editId)) : kategori) === 'gudang' ? (fKategori.trim() || 'Lainnya') : undefined,
       kategori: editId ? kategoriItem(doc.items.find(i => i.id === editId)) : kategori,
     };
     const next = editId
@@ -500,50 +485,6 @@ export default function Page() {
   const hapusBarang = (id) => {
     if (!confirm('Hapus barang ini? Riwayat masuk/keluar tetap tersimpan.')) return;
     save({ ...doc, items: doc.items.filter(i => i.id !== id) });
-  };
-
-  /* ---------- Kelola Grup (menu Gudang) ---------- */
-  const namaGrupBersih = (v) => (v || '').trim().replace(/\s+/g, ' ');
-  const cekNamaGrup = (nama, kecualiId) => {
-    if (!nama) return 'Nama grup wajib diisi.';
-    const dobel = grupListAktif.some(g => g.id !== kecualiId && g.nama.toLowerCase() === nama.toLowerCase());
-    if (dobel) return `Grup "${nama}" sudah ada. Pakai nama lain.`;
-    return '';
-  };
-  const tambahGrup = () => {
-    const nama = namaGrupBersih(fGrupBaru);
-    const salah = cekNamaGrup(nama, null);
-    if (salah) return setGrupErr(salah);
-    setGrupErr(''); setFGrupBaru('');
-    save({ ...doc, grupList: [...grupListAktif, { id: uid(), nama, jenisBahan: fGrupBaruJenis }] });
-  };
-  const simpanEditGrup = (g) => {
-    if (g.nama === 'Lainnya') return setGrupErr('Grup "Lainnya" adalah penampung, tidak bisa diganti namanya.');
-    const nama = namaGrupBersih(fGrupEdit);
-    const salah = cekNamaGrup(nama, g.id);
-    if (salah) return setGrupErr(salah);
-    setGrupErr(''); setEditGrupId(null); setFGrupEdit('');
-    if (nama === g.nama && fGrupEditJenis === jenisGrup(g)) return;
-    if (grupFilter === g.nama) setGrupFilter(nama);
-    if (fGrup === g.nama) setFGrup(nama);
-    save({
-      ...doc,
-      grupList: grupListAktif.map(x => x.id === g.id ? { ...x, nama, jenisBahan: fGrupEditJenis } : x),
-      items: doc.items.map(i => (kategoriItem(i) === 'gudang' && i.grup === g.nama) ? { ...i, grup: nama } : i),
-    });
-  };
-  const hapusGrup = (g) => {
-    if (g.nama === 'Lainnya') return setGrupErr('Grup "Lainnya" adalah penampung, tidak bisa dihapus.');
-    const jml = grupCounts[g.nama] || 0;
-    if (!confirm(`Hapus grup "${g.nama}"? ${jml} barang di dalamnya pindah ke grup "Lainnya" (barang tidak ikut terhapus).`)) return;
-    setGrupErr('');
-    if (grupFilter === g.nama) setGrupFilter('semua');
-    if (fGrup === g.nama) setFGrup('Lainnya');
-    save({
-      ...doc,
-      grupList: grupListAktif.filter(x => x.id !== g.id),
-      items: doc.items.map(i => (kategoriItem(i) === 'gudang' && i.grup === g.nama) ? { ...i, grup: 'Lainnya' } : i),
-    });
   };
 
   const hapusCatatan = (jenis, id) => {
@@ -788,10 +729,10 @@ export default function Page() {
     const list = items || itemsKat(kat);
     const aoa = [[`STOK ${namaKat(kat).toUpperCase()} — PT. MELEO MAHKOTA ABADI`], [`Diunduh ${fmtDate(today())}`], [],
       kat === 'gudang'
-        ? ['NO', 'KODE', 'NAMA BARANG', 'GRUP', 'JENIS BAHAN', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']
+        ? ['NO', 'KODE', 'NAMA BARANG', 'JENIS BAHAN', 'KATEGORI', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']
         : ['NO', 'KODE', 'NAMA BARANG', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']];
     list.forEach((it, i) => aoa.push(kat === 'gudang'
-      ? [i + 1, it.kode || '', it.nama || '', grupDari(it), labelJenisBahan(jenisDariItem(it)), it.satuan || '', bulat4(it.stok || 0),
+      ? [i + 1, it.kode || '', it.nama || '', labelJenisBahan(jenisDariItem(it)), kategoriDari(it), it.satuan || '', bulat4(it.stok || 0),
         formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']
       : [i + 1, it.kode || '', it.nama || '', it.satuan || '', bulat4(it.stok || 0),
         formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']));
@@ -1042,19 +983,9 @@ export default function Page() {
                     value={cari} onChange={e => setCari(e.target.value)}
                   />
                 </div>
-                {kategori === 'gudang' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Grup:</span>
-                    <select style={{ ...S.input, marginBottom: 0, width: 'auto', maxWidth: '70vw' }} value={grupFilter} onChange={e => setGrupFilter(e.target.value)}>
-                      <option value="semua">Semua Grup ({jenisCounts[jenisFilter] || 0} barang)</option>
-                      {grupListJenis.map(g => <option key={g.id} value={g.nama}>{g.nama} ({grupCounts[g.nama] || 0} barang)</option>)}
-                    </select>
-                  </div>
-                )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Urutkan:</span>
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
-                    {kategori === 'gudang' && <option value="grup-nama">Grup + Nama A–Z</option>}
                     <option value="nama-az">Nama A–Z</option>
                     <option value="nama-za">Nama Z–A</option>
                     <option value="stok-desc">Stok terbanyak</option>
@@ -1064,78 +995,6 @@ export default function Page() {
                 <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
                 <button style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={bukaFormTambah}>+ Tambah {labelObjek}</button>
               </div>
-
-              {kategori === 'gudang' && (
-                <div style={{ marginBottom: 16 }}>
-                  <button type="button" style={{ ...S.btn, background: '#fff', color: GREEN_DARK, border: '1px solid #cfe3d2', padding: '9px 16px', fontSize: 14 }}
-                    onClick={() => { setTampilKelolaGrup(v => !v); setGrupErr(''); setEditGrupId(null); }}>
-                    Kelola Grup (tambah / ubah / hapus)
-                  </button>
-                  {tampilKelolaGrup && (
-                    <div style={{ ...S.panel, marginTop: 12, marginBottom: 0 }}>
-                      <h3 style={S.h3}>Kelola Grup Barang</h3>
-                      <p style={{ ...S.muted, margin: '-8px 0 14px' }}>Satu pintu untuk menambah, mengubah nama dan jenis bahan, dan menghapus grup barang gudang. Untuk memindah grup dari Bahan Baku ke Bahan Penolong atau Bahan Jadi: klik Edit pada grupnya, ganti kolom Jenis Bahan, lalu Simpan. Mengubah nama grup memindahkan barang di dalamnya ke nama baru; menghapus grup memindahkan barangnya ke &ldquo;Lainnya&rdquo;. Grup &ldquo;Lainnya&rdquo; belum dipilah jenis bahannya dan hanya tampil di pilihan Semua Barang.</p>
-                      {grupErr && <div style={S.err}>{grupErr}</div>}
-                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 14 }}>
-                        <div style={{ flex: '1 1 240px', maxWidth: 420 }}>
-                          <label style={S.label}>Nama Grup Baru</label>
-                          <input style={{ ...S.input, marginBottom: 0 }} placeholder="Nama grup baru, mis. Kemasan Kertas"
-                            value={fGrupBaru} onChange={e => setFGrupBaru(e.target.value)}
-                            onKeyDown={e => { if (e.key === 'Enter') tambahGrup(); }} />
-                        </div>
-                        <div>
-                          <label style={S.label}>Jenis Bahan</label>
-                          <select style={{ ...S.input, marginBottom: 0, width: 'auto', minWidth: 170 }} value={fGrupBaruJenis} onChange={e => setFGrupBaruJenis(e.target.value)} aria-label="Jenis Bahan">
-                            {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
-                          </select>
-                        </div>
-                        <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={tambahGrup}>+ Tambah Grup</button>
-                      </div>
-                      <div>
-                        {grupListUrut.map(g => (
-                          <div key={g.id} style={S.row}>
-                            {editGrupId === g.id ? (
-                              <>
-                                <div style={{ flex: '1 1 220px', maxWidth: 420 }}>
-                                  <label style={S.label}>Nama Grup</label>
-                                  <input style={{ ...S.input, marginBottom: 0 }} value={fGrupEdit}
-                                    onChange={e => setFGrupEdit(e.target.value)}
-                                    onKeyDown={e => { if (e.key === 'Enter') simpanEditGrup(g); }} autoFocus />
-                                </div>
-                                <div>
-                                  <label style={S.label}>Jenis Bahan</label>
-                                  <select style={{ ...S.input, marginBottom: 0, width: 'auto', minWidth: 170 }} value={fGrupEditJenis} onChange={e => setFGrupEditJenis(e.target.value)} aria-label="Jenis Bahan">
-                                    {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
-                                  </select>
-                                </div>
-                                <span style={{ display: 'flex', gap: 8, marginLeft: 10 }}>
-                                  <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff', padding: '7px 14px', fontSize: 13 }} onClick={() => simpanEditGrup(g)}>Simpan</button>
-                                  <button type="button" style={{ ...S.btn, background: '#fff', color: '#374151', border: '1px solid #d1d5db', padding: '7px 14px', fontSize: 13 }} onClick={() => { setEditGrupId(null); setGrupErr(''); }}>Batal</button>
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <div>
-                                  <span style={{ fontWeight: 600, fontSize: 14, color: '#111827' }}>{g.nama}</span>
-                                  <span style={{ ...S.muted, marginLeft: 8 }}>{grupCounts[g.nama] || 0} barang{g.nama === 'Lainnya' ? ' · penampung belum dipilah, tidak bisa diubah/dihapus' : ' · ' + labelJenisBahan(jenisGrup(g))}</span>
-                                </div>
-                                {g.nama !== 'Lainnya' && (
-                                  <span style={{ display: 'flex', gap: 8 }}>
-                                    <button type="button" style={{ ...S.btn, background: '#e5e7eb', color: '#374151', padding: '6px 12px', fontSize: 13 }}
-                                      onClick={() => { setEditGrupId(g.id); setFGrupEdit(g.nama); setFGrupEditJenis(jenisGrup(g) || 'baku'); setGrupErr(''); }}>Edit</button>
-                                    <button type="button" style={{ ...S.btn, background: '#fee2e2', color: '#b91c1c', padding: '6px 12px', fontSize: 13 }}
-                                      onClick={() => hapusGrup(g)}>Hapus</button>
-                                  </span>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
               {tampilForm && (
                 <div style={S.panel}>
@@ -1174,15 +1033,27 @@ export default function Page() {
                     )}
                   </div>
                   <label style={S.label}>Nama {labelObjek}</label>
-                  <input style={S.input} placeholder={kategori === 'gudang' ? 'Beras Premium 5 kg' : 'mis. Bearing 6204, V-belt, sensor'} value={fNama} onChange={e => { setFNama(e.target.value); if (kategori === 'gudang' && !editId && !grupManualRef.current) setFGrup(namaGrupAktif.includes(klasifikasiGrup(e.target.value)) ? klasifikasiGrup(e.target.value) : 'Lainnya'); }} />
+                  <input style={S.input} placeholder={kategori === 'gudang' ? 'Beras Premium 5 kg' : 'mis. Bearing 6204, V-belt, sensor'} value={fNama} onChange={e => { setFNama(e.target.value); if (kategori === 'gudang' && !editId) { const kat = klasifikasiKategori(e.target.value); if (!kategoriManualRef.current) setFKategori(kat); if (!jenisManualRef.current) setFJenisBahan(jenisDariNamaKategori(kat)); } }} />
                   {kategori === 'gudang' && (<>
-                    <label style={S.label}>Grup Barang</label>
-                    <select style={S.input} value={fGrup} onChange={e => { setFGrup(e.target.value); grupManualRef.current = true; }}>
-                      {(grupListJenis.some(g => g.nama === fGrup) ? grupListJenis : [...grupListJenis, { id: 'grup-saat-ini', nama: fGrup }])
-                        .map(g => <option key={g.id} value={g.nama}>{g.nama}{jenisFilter === 'semua' && labelJenisBahan(jenisGrup(g)) ? ' · ' + labelJenisBahan(jenisGrup(g)) : ''}</option>)}
-                    </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
+                      <div>
+                        <label style={S.label}>Jenis Bahan</label>
+                        <select style={S.input} value={fJenisBahan} onChange={e => { setFJenisBahan(e.target.value); jenisManualRef.current = true; }}>
+                          <option value="">— Belum dipilah —</option>
+                          {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label style={S.label}>Kategori <span style={{ ...S.muted, fontWeight: 400 }}>(catatan keterangan)</span></label>
+                        <input style={S.input} list="daftar-kategori-barang" placeholder="mis. Plastik, Spunbond & Tali" value={fKategori}
+                          onChange={e => { setFKategori(e.target.value); kategoriManualRef.current = true; }} />
+                        <datalist id="daftar-kategori-barang">
+                          {daftarKategori.map(nama => <option key={nama} value={nama} />)}
+                        </datalist>
+                      </div>
+                    </div>
                     <div style={{ fontSize: 12, color: '#6b7280', margin: '-4px 0 10px', lineHeight: 1.5 }}>
-                      Grup terisi otomatis mengikuti nama barang — boleh diganti manual bila kurang tepat.
+                      Jenis bahan menentukan barang tampil di pilihan Bahan Baku, Bahan Penolong, atau Bahan Jadi. Kategori hanya catatan keterangan — pilih dari yang sudah ada atau ketik baru. Keduanya terisi otomatis mengikuti nama barang dan boleh diganti manual.
                     </div>
                   </>)}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
@@ -1230,8 +1101,8 @@ export default function Page() {
                     <thead><tr>
                       <th style={S.th}>Kode</th>
                       <th style={S.th}>Nama {labelObjek}</th>
-                      {kategori === 'gudang' && <th style={S.th}>Grup</th>}
                       {kategori === 'gudang' && <th style={S.th}>Jenis Bahan</th>}
+                      {kategori === 'gudang' && <th style={S.th}>Kategori</th>}
                       <th style={S.th}>Lokasi</th>
                       <th style={S.th}>Stok</th>
                       <th style={S.th}>Satuan</th>
@@ -1250,12 +1121,12 @@ export default function Page() {
                               </span>
                             ) : it.nama}
                           </td>
+                          {kategori === 'gudang' && <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{labelJenisBahan(jenisDariItem(it)) || '—'}</td>}
                           {kategori === 'gudang' && (
                             <td style={S.td}>
-                              <span style={{ background: '#e9f5ec', color: GREEN_DARK, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{grupDari(it)}</span>
+                              <span style={{ background: '#e9f5ec', color: GREEN_DARK, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{kategoriDari(it)}</span>
                             </td>
                           )}
-                          {kategori === 'gudang' && <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{labelJenisBahan(jenisDariItem(it)) || '—'}</td>}
                           <td style={S.td}>{it.lokasi || '—'}</td>
                           <td style={{ ...S.td, fontWeight: 700, fontFamily: 'ui-monospace, monospace' }}>{formatStok(it)}</td>
                           <td style={S.td}>{it.satuan || '—'}</td>
