@@ -18,6 +18,8 @@ export async function POST(req) {
     items: Array.isArray(body.items) ? body.items : [],
     masuk: Array.isArray(body.masuk) ? body.masuk : [],
     keluar: Array.isArray(body.keluar) ? body.keluar : [],
+    // undefined bila klien lama tidak mengirimnya -> grup tersimpan dipertahankan.
+    grupList: Array.isArray(body.grupList) ? body.grupList : undefined,
   };
   // Gabungkan dengan dokumen tersimpan: hanya perubahan yang disebut klien
   // (body._merge) yang diterapkan, supaya halaman lama / perangkat lain
