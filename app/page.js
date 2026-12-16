@@ -39,6 +39,40 @@ const KATS = [
   { id: 'sparepart', menu: 'Menu Sparepart Mesin', objek: 'Sparepart', objekKecil: 'sparepart' },
 ];
 
+/* ---------- Grup barang (menu Gudang, 16 Des 2026) ---------- */
+const GRUP_LIST = [
+  'Plastik', 'Spunbond & Tali', 'Benang & Resleting', 'Sendok & Alat Makan',
+  'Kertas & Tissue', 'Mika', 'Pigmen, Pasta & Tinta', 'Dus & Box',
+  'Thinwall, Cup & Gelas', 'Lakban, Lem & Foil', 'Cake & Tatakan',
+  'Kemasan Makanan', 'Sterofoam & Foam', 'Balon', 'Minyak',
+  'Label & ID Card', 'Sarung Tangan & Masker', 'Lainnya',
+];
+// Tebak grup dari nama barang; urutan aturan penting (mis. Mika sebelum Dus
+// agar "DUS+TUTUP MIKA" masuk Mika, Kemasan Makanan sebelum Dus & Box).
+const klasifikasiGrup = (nama) => {
+  const n = ' ' + (nama || '').toUpperCase() + ' ';
+  const ada = (...ks) => ks.some(k => n.includes(k));
+  if (ada('SPUNBOND', 'TALI')) return 'Spunbond & Tali';
+  if (ada('TISU', 'TISSUE', 'KERTAS', 'NASI', 'KADO', 'IVORY', 'DUPLEX', 'BACKSIDE')) return 'Kertas & Tissue';
+  if (ada('MIKA')) return 'Mika';
+  if (ada('THINWALL', 'CUP', 'GELAS')) return 'Thinwall, Cup & Gelas';
+  if (ada('SENDOK', 'GARPU', 'CUTLERY', 'SEDOTAN', 'STICK', 'TUSUK')) return 'Sendok & Alat Makan';
+  if (ada('BENANG', 'RESLETING', 'PLIPIT', 'PITA', 'BISBAN', 'KARET')) return 'Benang & Resleting';
+  if (ada('PIGMEN', 'PIGMENT', 'PASTA', 'INK', 'TINTA', 'ROYALNIL', 'TERPIN', 'CAT ', 'OPAQUA', 'CRYSTAL')) return 'Pigmen, Pasta & Tinta';
+  if (ada('LAKBAN', 'LEM ', 'FOIL', 'CLING', 'WRAPPING', 'SOLASI', 'DOUBLE TAPE')) return 'Lakban, Lem & Foil';
+  if (ada('BALON')) return 'Balon';
+  if (ada('STEROFOAM', 'FOAM', 'BUSA')) return 'Sterofoam & Foam';
+  if (ada('CAKE', 'TATAKAN')) return 'Cake & Tatakan';
+  if (ada('SARUNG TANGAN', 'MASKER')) return 'Sarung Tangan & Masker';
+  if (ada('4 FINGERS', 'BURGER', 'BOAT PLATE', 'FRIES')) return 'Kemasan Makanan';
+  if (ada('DUS', 'BOX', 'KARDUS', 'KARTON')) return 'Dus & Box';
+  if (ada('PLASTIK', ' HD', ' PP', ' PE', 'OPP', 'VINYL', 'KANTONG', 'TAS')) return 'Plastik';
+  if (ada('MINYAK')) return 'Minyak';
+  if (ada('ID CARD', 'LABEL', 'STIKER')) return 'Label & ID Card';
+  return 'Lainnya';
+};
+const grupItem = (it) => (it && GRUP_LIST.includes(it.grup) ? it.grup : 'Lainnya');
+
 const GREEN = '#15803d';
 const GREEN_DARK = '#166534';
 
@@ -49,17 +83,19 @@ const S = {
   brandSub: { fontSize: 12, color: '#6b7280' },
   nav: { display: 'flex', gap: 4, marginLeft: 'auto', flexWrap: 'wrap' },
   navBtn: (active) => ({
-    display: 'flex', alignItems: 'center', gap: 7, padding: '10px 12px', background: 'none', border: 0,
-    borderBottom: active ? `3px solid ${GREEN}` : '3px solid transparent',
-    color: active ? GREEN : '#6b7280', fontWeight: active ? 700 : 500, fontSize: 14, cursor: 'pointer',
+    display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 999,
+    background: active ? GREEN : '#eef2f7', border: 0,
+    color: active ? '#fff' : '#4b5563', fontWeight: active ? 700 : 600, fontSize: 14,
+    cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+    boxShadow: active ? '0 2px 6px rgba(21,128,61,.35)' : 'none',
   }),
-  main: { background: '#f3f4f6', minHeight: 'calc(100vh - 65px)' },
+  main: { background: '#eef3ee', minHeight: 'calc(100vh - 65px)' },
   col: { maxWidth: 1080, margin: '0 auto', padding: '28px 16px 40px' },
   h1: { fontSize: 30, fontWeight: 800, color: '#111827', margin: '0 0 6px' },
   h2: { fontSize: 28, fontWeight: 800, color: '#111827', margin: '0 0 6px' },
   lead2: { color: '#4b5563', fontSize: 15, margin: '0 0 20px' },
   label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 },
-  tableCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden' },
+  tableCard: { background: '#fff', border: '1px solid #dce5dc', borderRadius: 16, boxShadow: '0 2px 8px rgba(22,101,52,.07)', overflow: 'hidden' },
   companyUnder: { fontSize: 12, fontWeight: 700, letterSpacing: 1.5, color: '#374151', marginTop: 8, textAlign: 'center' },
   lead: { color: '#4b5563', fontSize: 15, margin: '0 0 24px', maxWidth: 640 },
   cardGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 20 },
@@ -69,21 +105,21 @@ const S = {
   cardDesc: { fontSize: 13, color: '#6b7280', margin: '0 0 10px', lineHeight: 1.5 },
   cardCount: { fontSize: 12, color: '#374151', fontFamily: 'ui-monospace, monospace' },
   statGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 20 },
-  stat: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 16, boxShadow: '0 1px 2px rgba(0,0,0,.05)' },
+  stat: { background: '#fff', border: '1px solid #dce5dc', borderTop: `4px solid ${GREEN}`, borderRadius: 16, padding: 18, boxShadow: '0 2px 8px rgba(22,101,52,.07)' },
   statLabel: { fontSize: 11, fontWeight: 600, letterSpacing: 1, color: '#6b7280', marginBottom: 8 },
-  statVal: { fontSize: 26, fontWeight: 800, color: '#111827', fontFamily: 'ui-monospace, monospace' },
+  statVal: { fontSize: 30, fontWeight: 800, color: GREEN_DARK, fontFamily: 'ui-monospace, monospace' },
   note: { background: '#fff', border: '1px solid #e5e7eb', borderLeft: '4px solid #b45309', borderRadius: 8, padding: '14px 16px', fontSize: 14, color: '#4b5563', lineHeight: 1.6 },
-  panel: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.05)', marginBottom: 16 },
-  h3: { margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: '#111827' },
+  panel: { background: '#fff', border: '1px solid #dce5dc', borderRadius: 16, padding: 20, boxShadow: '0 2px 8px rgba(22,101,52,.07)', marginBottom: 16 },
+  h3: { margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: '#111827', borderLeft: `4px solid ${GREEN}`, paddingLeft: 10 },
   input: { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 15, boxSizing: 'border-box', marginBottom: 10, fontFamily: 'inherit' },
   btn: { padding: '10px 18px', borderRadius: 8, border: 0, fontSize: 15, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit' },
   row: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #f3f4f6' },
-  th: { textAlign: 'left', padding: '10px 8px', fontSize: 12, fontWeight: 700, letterSpacing: .5, color: '#6b7280', borderBottom: '2px solid #e5e7eb', textTransform: 'uppercase', background: '#f7f8f5' },
-  td: { padding: '10px 8px', fontSize: 14, borderBottom: '1px solid #f3f4f6', color: '#1f2937' },
+  th: { textAlign: 'left', padding: '12px 10px', fontSize: 12, fontWeight: 700, letterSpacing: .5, color: GREEN_DARK, borderBottom: '2px solid #cfe3d2', textTransform: 'uppercase', background: '#e9f5ec', whiteSpace: 'nowrap' },
+  td: { padding: '12px 10px', fontSize: 14, borderBottom: '1px solid #eef2ee', color: '#1f2937' },
   muted: { color: '#6b7280', fontSize: 13 },
   err: { color: '#dc2626', fontSize: 13, marginBottom: 8 },
   subTabs: { display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' },
-  h3b: { fontSize: 22, fontWeight: 800, color: '#111827', margin: '26px 0 12px' },
+  h3b: { fontSize: 22, fontWeight: 800, color: '#111827', margin: '26px 0 12px', borderLeft: `5px solid ${GREEN}`, paddingLeft: 12 },
   segBtn: (active) => ({ padding: '8px 16px', borderRadius: 8, border: 0, fontSize: 14, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: active ? '#fff' : 'transparent', color: active ? GREEN : '#4b5563', boxShadow: active ? '0 1px 2px rgba(0,0,0,.08)' : 'none' }),
 };
 
@@ -99,6 +135,7 @@ export default function Page() {
   const [sortStok, setSortStok] = useState('nama-az');
   const [sortMasuk, setSortMasuk] = useState('tgl-baru');
   const [sortKeluar, setSortKeluar] = useState('tgl-baru');
+  const [grupFilter, setGrupFilter] = useState('semua');
   const [tampilForm, setTampilForm] = useState(false);
   const [editId, setEditId] = useState(null);
   const [fKode, setFKode] = useState('');
@@ -110,6 +147,8 @@ export default function Page() {
   const [fIsi, setFIsi] = useState('');
   const [fSatuanIsi, setFSatuanIsi] = useState('');
   const [fFoto, setFFoto] = useState('');
+  const [fGrup, setFGrup] = useState('Lainnya');
+  const grupManualRef = useRef(false); // true bila pengguna memilih grup sendiri di form
   const [uploadFoto, setUploadFoto] = useState(false);
   const [fotoLihat, setFotoLihat] = useState(null); // { src, nama } — foto yang sedang dilihat ukuran besar
 
@@ -273,7 +312,18 @@ export default function Page() {
     return <span style={{ background: s.bg, color: s.fg, fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>{s.t}</span>;
   };
 
+  const grupCounts = useMemo(() => {
+    const m = {};
+    doc.items.forEach(it => {
+      if (kategoriItem(it) !== 'gudang') return;
+      const g = grupItem(it);
+      m[g] = (m[g] || 0) + 1;
+    });
+    return m;
+  }, [doc.items]);
+
   const stokTampil = itemsAktif.filter(it => {
+    if (kategori === 'gudang' && grupFilter !== 'semua' && grupItem(it) !== grupFilter) return false;
     const q = cari.trim().toLowerCase();
     if (!q) return true;
     return (it.nama || '').toLowerCase().includes(q) || (it.kode || '').toLowerCase().includes(q);
@@ -281,7 +331,8 @@ export default function Page() {
 
   const stokUrut = useMemo(() => {
     const arr = [...stokTampil];
-    if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
+    if (sortStok === 'grup-nama') arr.sort((a, b) => grupItem(a).localeCompare(grupItem(b), 'id') || (a.nama || '').localeCompare(b.nama || '', 'id'));
+    else if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
     else if (sortStok === 'stok-desc') arr.sort((a, b) => (b.stok || 0) - (a.stok || 0));
     else if (sortStok === 'stok-asc') {
       const peringkatStatus = (it) => {
@@ -307,7 +358,7 @@ export default function Page() {
   const keluarUrut = useMemo(() => urutRiwayat(keluarAktif, sortKeluar), [keluarAktif, sortKeluar]);
 
   const resetForm = () => {
-    setFKode(''); setFSatuan(''); setFNama(''); setFStokAwal('0'); setFStokMin('0'); setFLokasi(''); setFIsi(''); setFSatuanIsi(''); setFFoto(''); setEditId(null);
+    setFKode(''); setFSatuan(''); setFNama(''); setFStokAwal('0'); setFStokMin('0'); setFLokasi(''); setFIsi(''); setFSatuanIsi(''); setFFoto(''); setFGrup('Lainnya'); grupManualRef.current = false; setEditId(null);
   };
   const bukaFormTambah = () => { resetForm(); setTampilForm(true); };
   const bukaFormEdit = (it) => {
@@ -317,6 +368,7 @@ export default function Page() {
     setFIsi(it.isi ? String(it.isi) : '');
     setFSatuanIsi((it.satuanIsi || '').toUpperCase());
     setFFoto(it.foto || '');
+    setFGrup(grupItem(it)); grupManualRef.current = true;
     setTampilForm(true);
   };
   const tutupForm = () => { setTampilForm(false); resetForm(); };
@@ -370,6 +422,7 @@ export default function Page() {
       satuanIsi: fSatuanIsi.trim(),
       lokasi: fLokasi.trim(),
       foto: fFoto.trim(),
+      grup: (editId ? kategoriItem(doc.items.find(i => i.id === editId)) : kategori) === 'gudang' ? fGrup : undefined,
       kategori: editId ? kategoriItem(doc.items.find(i => i.id === editId)) : kategori,
     };
     const next = editId
@@ -580,10 +633,10 @@ export default function Page() {
   }, [masukAktif, keluarAktif, rekapTahun, mingguRangkuman]);
 
   const statCards = [
-    { label: 'JENIS BARANG & SPAREPART', val: stats.jenis },
-    { label: 'TOTAL UNIT SEMUA', val: fmtNum(stats.totalUnit) },
-    { label: 'MASUK BULAN INI', val: `${fmtNum(stats.masukBulan)} unit` },
-    { label: 'KELUAR BULAN INI', val: `${fmtNum(stats.keluarBulan)} unit` },
+    { label: 'JENIS BARANG & SPAREPART', val: stats.jenis, icon: IC.box },
+    { label: 'TOTAL UNIT SEMUA', val: fmtNum(stats.totalUnit), icon: IC.rekap },
+    { label: 'MASUK BULAN INI', val: `${fmtNum(stats.masukBulan)} unit`, icon: IC.masuk },
+    { label: 'KELUAR BULAN INI', val: `${fmtNum(stats.keluarBulan)} unit`, icon: IC.keluar },
   ];
 
   const subItems = [
@@ -625,9 +678,14 @@ export default function Page() {
   function stokAoa(kat, items) {
     const list = items || itemsKat(kat);
     const aoa = [[`STOK ${namaKat(kat).toUpperCase()} — PT. MELEO MAHKOTA ABADI`], [`Diunduh ${fmtDate(today())}`], [],
-      ['NO', 'KODE', 'NAMA BARANG', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']];
-    list.forEach((it, i) => aoa.push([i + 1, it.kode || '', it.nama || '', it.satuan || '', bulat4(it.stok || 0),
-      formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']));
+      kat === 'gudang'
+        ? ['NO', 'KODE', 'NAMA BARANG', 'GRUP', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']
+        : ['NO', 'KODE', 'NAMA BARANG', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']];
+    list.forEach((it, i) => aoa.push(kat === 'gudang'
+      ? [i + 1, it.kode || '', it.nama || '', grupItem(it), it.satuan || '', bulat4(it.stok || 0),
+        formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']
+      : [i + 1, it.kode || '', it.nama || '', it.satuan || '', bulat4(it.stok || 0),
+        formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']));
     aoa.push([]); aoa.push(['TOTAL JENIS', list.length]);
     return aoa;
   }
@@ -666,6 +724,7 @@ export default function Page() {
     return aoa;
   }
   const colsStok = [5, 12, 46, 10, 12, 18, 13, 11, 16, 15, 12];
+  const colsStokGudang = [5, 12, 46, 22, 10, 12, 18, 13, 11, 16, 15, 12];
   const colsEntri = [5, 13, 12, 46, 12, 10, 15, 18, 40];
   const colsRekap = [34, 15, 14, 16, 14, 12];
   function buatWb(judul) {
@@ -677,7 +736,7 @@ export default function Page() {
     try {
       const wb = buatWb(`Stok ${namaKat(kategori)} — ${tab}`);
       if (tab === 'stok') {
-        sheetFromAoa(wb, `Stok ${namaKat(kategori)}`, stokAoa(kategori, stokUrut), colsStok);
+        sheetFromAoa(wb, `Stok ${namaKat(kategori)}`, stokAoa(kategori, stokUrut), kategori === 'gudang' ? colsStokGudang : colsStok);
       } else if (tab === 'masuk' || tab === 'keluar') {
         sheetFromAoa(wb, `${namaKat(kategori)} ${tab === 'masuk' ? 'Masuk' : 'Keluar'}`,
           entriAoa(tab, kategori, tab === 'masuk' ? masukUrut : keluarUrut), colsEntri);
@@ -708,7 +767,7 @@ export default function Page() {
       ring.push(['Stok menipis', g.hampirHabis, sp.hampirHabis, stats.hampirHabis]);
       ring.push(['Stok habis', g.habis, sp.habis, stats.habis]);
       sheetFromAoa(wb, 'Ringkasan', ring, [30, 18, 18, 18]);
-      sheetFromAoa(wb, 'Stok Gudang', stokAoa('gudang'), colsStok);
+      sheetFromAoa(wb, 'Stok Gudang', stokAoa('gudang'), colsStokGudang);
       sheetFromAoa(wb, 'Masuk Gudang', entriAoa('masuk', 'gudang'), colsEntri);
       sheetFromAoa(wb, 'Keluar Gudang', entriAoa('keluar', 'gudang'), colsEntri);
       sheetFromAoa(wb, 'Stok Sparepart', stokAoa('sparepart'), colsStok);
@@ -774,6 +833,7 @@ export default function Page() {
               <div style={S.statGrid}>
                 {statCards.map(s => (
                   <div key={s.label} style={S.stat}>
+                    <div style={{ width: 40, height: 40, borderRadius: 12, background: '#dcfce7', color: GREEN_DARK, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>{s.icon}</div>
                     <div style={S.statLabel}>{s.label}</div>
                     <div style={S.statVal}>{s.val}</div>
                   </div>
@@ -866,6 +926,7 @@ export default function Page() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Urutkan:</span>
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
+                    {kategori === 'gudang' && <option value="grup-nama">Grup + Nama A–Z</option>}
                     <option value="nama-az">Nama A–Z</option>
                     <option value="nama-za">Nama Z–A</option>
                     <option value="stok-desc">Stok terbanyak</option>
@@ -875,6 +936,26 @@ export default function Page() {
                 <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
                 <button style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={bukaFormTambah}>+ Tambah {labelObjek}</button>
               </div>
+
+              {kategori === 'gudang' && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+                  {[['semua', 'Semua Grup', itemsAktif.length], ...GRUP_LIST.map(g => [g, g, grupCounts[g] || 0])].map(([id, label, jml]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setGrupFilter(id)}
+                      style={{
+                        padding: '7px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
+                        border: grupFilter === id ? `1px solid ${GREEN}` : '1px solid #d1d5db',
+                        background: grupFilter === id ? GREEN : '#fff',
+                        color: grupFilter === id ? '#fff' : '#374151',
+                        fontWeight: grupFilter === id ? 700 : 500,
+                        boxShadow: grupFilter === id ? '0 2px 6px rgba(21,128,61,.35)' : 'none',
+                      }}
+                    >{label} <span style={{ opacity: .75, fontFamily: 'ui-monospace, monospace' }}>{jml}</span></button>
+                  ))}
+                </div>
+              )}
 
               {tampilForm && (
                 <div style={S.panel}>
@@ -913,7 +994,16 @@ export default function Page() {
                     )}
                   </div>
                   <label style={S.label}>Nama {labelObjek}</label>
-                  <input style={S.input} placeholder={kategori === 'gudang' ? 'Beras Premium 5 kg' : 'mis. Bearing 6204, V-belt, sensor'} value={fNama} onChange={e => setFNama(e.target.value)} />
+                  <input style={S.input} placeholder={kategori === 'gudang' ? 'Beras Premium 5 kg' : 'mis. Bearing 6204, V-belt, sensor'} value={fNama} onChange={e => { setFNama(e.target.value); if (kategori === 'gudang' && !editId && !grupManualRef.current) setFGrup(klasifikasiGrup(e.target.value)); }} />
+                  {kategori === 'gudang' && (<>
+                    <label style={S.label}>Grup Barang</label>
+                    <select style={S.input} value={fGrup} onChange={e => { setFGrup(e.target.value); grupManualRef.current = true; }}>
+                      {GRUP_LIST.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+                    <div style={{ fontSize: 12, color: '#6b7280', margin: '-4px 0 10px', lineHeight: 1.5 }}>
+                      Grup terisi otomatis mengikuti nama barang — boleh diganti manual bila kurang tepat.
+                    </div>
+                  </>)}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
                     <div>
                       <label style={S.label}>Stok Awal</label>
@@ -959,6 +1049,7 @@ export default function Page() {
                     <thead><tr>
                       <th style={S.th}>Kode</th>
                       <th style={S.th}>Nama {labelObjek}</th>
+                      {kategori === 'gudang' && <th style={S.th}>Grup</th>}
                       <th style={S.th}>Lokasi</th>
                       <th style={S.th}>Stok</th>
                       <th style={S.th}>Satuan</th>
@@ -966,8 +1057,8 @@ export default function Page() {
                       <th style={{ ...S.th, textAlign: 'right' }}>Aksi</th>
                     </tr></thead>
                     <tbody>
-                      {stokUrut.map(it => (
-                        <tr key={it.id}>
+                      {stokUrut.map((it, idx) => (
+                        <tr key={it.id} style={{ background: idx % 2 ? '#f4f9f4' : '#fff' }}>
                           <td style={{ ...S.td, fontFamily: 'ui-monospace, monospace', color: '#374151' }}>{it.kode || '—'}</td>
                           <td style={{ ...S.td, fontWeight: 600 }}>
                             {kategori === 'sparepart' && it.foto ? (
@@ -977,6 +1068,11 @@ export default function Page() {
                               </span>
                             ) : it.nama}
                           </td>
+                          {kategori === 'gudang' && (
+                            <td style={S.td}>
+                              <span style={{ background: '#e9f5ec', color: GREEN_DARK, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{grupItem(it)}</span>
+                            </td>
+                          )}
                           <td style={S.td}>{it.lokasi || '—'}</td>
                           <td style={{ ...S.td, fontWeight: 700, fontFamily: 'ui-monospace, monospace' }}>{formatStok(it)}</td>
                           <td style={S.td}>{it.satuan || '—'}</td>
@@ -1166,8 +1262,8 @@ export default function Page() {
                       <th style={{ ...S.th, textAlign: 'right' }}>Aksi</th>
                     </tr></thead>
                     <tbody>
-                      {(tab === 'masuk' ? masukUrut : keluarUrut).map(e => (
-                        <tr key={e.id}>
+                      {(tab === 'masuk' ? masukUrut : keluarUrut).map((e, idx) => (
+                        <tr key={e.id} style={{ background: idx % 2 ? '#f4f9f4' : '#fff' }}>
                           <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{fmtDate(e.tanggal)}</td>
                           <td style={{ ...S.td, fontWeight: 600 }}>{itemName(e.itemId)}</td>
                           <td style={{ ...S.td, fontWeight: 700, fontFamily: 'ui-monospace, monospace', color: tab === 'masuk' ? GREEN : '#dc2626' }}>
@@ -1243,12 +1339,12 @@ export default function Page() {
                       <th style={{ ...S.th, textAlign: 'right' }}>Selisih</th>
                     </tr></thead>
                     <tbody>
-                      {rekapTahunData.rows.map(r => {
+                      {rekapTahunData.rows.map((r, idx) => {
                         const aktif = periodeAktif && periodeAktif.key === r.key;
                         return (
                           <tr key={r.key}
                             onClick={() => setPeriodeAktif({ mode: rekapMode, tahun: rekapTahun, key: r.key })}
-                            style={{ cursor: 'pointer', background: aktif ? '#f0fdf4' : undefined }}>
+                            style={{ cursor: 'pointer', background: aktif ? '#dcfce7' : (idx % 2 ? '#f4f9f4' : '#fff') }}>
                             <td style={{ ...S.td, fontWeight: 600 }}>
                               {labelPeriode(r.key)}
                               {rekapMode === 'minggu' && <span style={{ ...S.muted, fontWeight: 400 }}> · {weekRange(rekapTahun, +r.key.slice(1))}</span>}
@@ -1290,7 +1386,7 @@ export default function Page() {
                       </tr></thead>
                       <tbody>
                         {rincian.map((r, i) => (
-                          <tr key={i}>
+                          <tr key={i} style={{ background: i % 2 ? '#f4f9f4' : '#fff' }}>
                             <td style={{ ...S.td, fontWeight: 600 }}>{r.kode ? r.kode + ' · ' : ''}{r.nama}</td>
                             <td style={{ ...S.td, fontFamily: 'ui-monospace, monospace', color: GREEN }}>+{fmtNum(r.masuk)}</td>
                             <td style={{ ...S.td, fontFamily: 'ui-monospace, monospace', color: '#dc2626' }}>-{fmtNum(r.keluar)}</td>
