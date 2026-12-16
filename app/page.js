@@ -327,6 +327,9 @@ export default function Page() {
   };
 
   const grupListAktif = (Array.isArray(doc.grupList) && doc.grupList.length) ? doc.grupList : GRUP_BAWAAN_LIST;
+  // Susunan gulir opsi grup A–Z (16 Des 2026): saringan grup, dropdown
+  // tambah/edit barang, dan daftar Kelola Grup semuanya urut abjad.
+  const grupListUrut = [...grupListAktif].sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' }));
   const namaGrupAktif = grupListAktif.map(g => g.nama);
   const grupDari = (it) => grupItem(it, namaGrupAktif);
 
@@ -990,7 +993,7 @@ export default function Page() {
                     <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Grup:</span>
                     <select style={{ ...S.input, marginBottom: 0, width: 'auto', maxWidth: '70vw' }} value={grupFilter} onChange={e => setGrupFilter(e.target.value)}>
                       <option value="semua">Semua Grup ({itemsAktif.length} barang)</option>
-                      {grupListAktif.map(g => <option key={g.id} value={g.nama}>{g.nama} ({grupCounts[g.nama] || 0} barang)</option>)}
+                      {grupListUrut.map(g => <option key={g.id} value={g.nama}>{g.nama} ({grupCounts[g.nama] || 0} barang)</option>)}
                     </select>
                   </div>
                 )}
@@ -1026,7 +1029,7 @@ export default function Page() {
                         <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={tambahGrup}>+ Tambah Grup</button>
                       </div>
                       <div>
-                        {grupListAktif.map(g => (
+                        {grupListUrut.map(g => (
                           <div key={g.id} style={S.row}>
                             {editGrupId === g.id ? (
                               <>
@@ -1103,7 +1106,7 @@ export default function Page() {
                   {kategori === 'gudang' && (<>
                     <label style={S.label}>Grup Barang</label>
                     <select style={S.input} value={fGrup} onChange={e => { setFGrup(e.target.value); grupManualRef.current = true; }}>
-                      {grupListAktif.map(g => <option key={g.id} value={g.nama}>{g.nama}</option>)}
+                      {grupListUrut.map(g => <option key={g.id} value={g.nama}>{g.nama}</option>)}
                     </select>
                     <div style={{ fontSize: 12, color: '#6b7280', margin: '-4px 0 10px', lineHeight: 1.5 }}>
                       Grup terisi otomatis mengikuti nama barang — boleh diganti manual bila kurang tepat.
