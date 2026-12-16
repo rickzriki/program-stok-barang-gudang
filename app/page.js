@@ -378,13 +378,12 @@ export default function Page() {
 
   const stokUrut = useMemo(() => {
     const arr = [...stokTampil];
-    if (sortStok.startsWith('jenis-')) {
-      // Urutkan menurut jenis bahan: jenis terpilih tampil lebih dulu, lalu
-      // jenis berikutnya (Baku → Penolong → Jadi, belum dipilah paling akhir);
-      // di dalam jenis yang sama urut kategori A–Z lalu nama barang A–Z.
-      const terpilih = sortStok.slice('jenis-'.length);
-      const urutan = [terpilih, ...JENIS_BAHAN.map(j => j.id).filter(id => id !== terpilih)];
-      const peringkat = (it) => { const i = urutan.indexOf(jenisDariItem(it)); return i === -1 ? urutan.length : i; };
+    if (sortStok.startsWith('kategori:')) {
+      // Urutkan menurut kategori yang sudah ada: barang kategori terpilih
+      // tampil lebih dulu, lalu kategori lain A–Z; di dalam kategori yang
+      // sama urut nama barang A–Z.
+      const terpilih = sortStok.slice('kategori:'.length);
+      const peringkat = (it) => (kategoriDari(it) === terpilih ? 0 : 1);
       arr.sort((a, b) => peringkat(a) - peringkat(b)
         || kategoriDari(a).localeCompare(kategoriDari(b), 'id', { sensitivity: 'base' })
         || (a.nama || '').localeCompare(b.nama || '', 'id'));
@@ -999,7 +998,7 @@ export default function Page() {
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
                     <option value="nama-az">Nama A–Z</option>
                     <option value="nama-za">Nama Z–A</option>
-                    {kategori === 'gudang' && JENIS_BAHAN.map(j => <option key={j.id} value={'jenis-' + j.id}>{j.label}</option>)}
+                    {kategori === 'gudang' && daftarKategori.map(nama => <option key={nama} value={'kategori:' + nama}>{nama}</option>)}
                     <option value="stok-desc">Stok terbanyak</option>
                     <option value="stok-asc">Stok tersedikit (Menipis → Habis)</option>
                   </select>
