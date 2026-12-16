@@ -378,7 +378,17 @@ export default function Page() {
 
   const stokUrut = useMemo(() => {
     const arr = [...stokTampil];
-    if (sortStok === 'kategori-az') arr.sort((a, b) => kategoriDari(a).localeCompare(kategoriDari(b), 'id', { sensitivity: 'base' }) || (a.nama || '').localeCompare(b.nama || '', 'id'));
+    if (sortStok.startsWith('jenis-')) {
+      // Urutkan menurut jenis bahan: jenis terpilih tampil lebih dulu, lalu
+      // jenis berikutnya (Baku → Penolong → Jadi, belum dipilah paling akhir);
+      // di dalam jenis yang sama urut kategori A–Z lalu nama barang A–Z.
+      const terpilih = sortStok.slice('jenis-'.length);
+      const urutan = [terpilih, ...JENIS_BAHAN.map(j => j.id).filter(id => id !== terpilih)];
+      const peringkat = (it) => { const i = urutan.indexOf(jenisDariItem(it)); return i === -1 ? urutan.length : i; };
+      arr.sort((a, b) => peringkat(a) - peringkat(b)
+        || kategoriDari(a).localeCompare(kategoriDari(b), 'id', { sensitivity: 'base' })
+        || (a.nama || '').localeCompare(b.nama || '', 'id'));
+    }
     else if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
     else if (sortStok === 'stok-desc') arr.sort((a, b) => (b.stok || 0) - (a.stok || 0));
     else if (sortStok === 'stok-asc') {
@@ -989,7 +999,7 @@ export default function Page() {
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
                     <option value="nama-az">Nama A–Z</option>
                     <option value="nama-za">Nama Z–A</option>
-                    {kategori === 'gudang' && <option value="kategori-az">Kategori A–Z</option>}
+                    {kategori === 'gudang' && JENIS_BAHAN.map(j => <option key={j.id} value={'jenis-' + j.id}>{j.label}</option>)}
                     <option value="stok-desc">Stok terbanyak</option>
                     <option value="stok-asc">Stok tersedikit (Menipis → Habis)</option>
                   </select>
