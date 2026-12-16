@@ -74,7 +74,28 @@ const klasifikasiGrup = (nama) => {
   if (ada('ID CARD', 'LABEL', 'STIKER')) return 'Label & ID Card';
   return 'Lainnya';
 };
-const GRUP_BAWAAN_LIST = GRUP_BAWAAN.map((nama, i) => ({ id: 'grup-bawaan-' + (i + 1), nama }));
+/* Jenis bahan per grup (16 Des 2026): Bahan Baku / Bahan Penolong /
+   Bahan Jadi. Pembagian awal sebisa rui; Rizky mengoreksi lewat
+   Kelola Grup. Lainnya = penampung belum dipilah (jenis kosong),
+   hanya tampil di pilihan Semua Barang. */
+const JENIS_BAHAN = [
+  { id: 'baku', label: 'Bahan Baku' },
+  { id: 'penolong', label: 'Bahan Penolong' },
+  { id: 'jadi', label: 'Bahan Jadi' },
+];
+const labelJenisBahan = (id) => (JENIS_BAHAN.find(j => j.id === id) || {}).label || '';
+const JENIS_BAWAAN = {
+  'Plastik': 'baku', 'Spunbond & Tali': 'baku', 'Mika': 'baku',
+  'Thinwall, Cup & Gelas': 'baku', 'Sterofoam & Foam': 'baku',
+  'Dus & Box': 'baku', 'Kemasan Makanan': 'baku', 'Cake & Tatakan': 'baku',
+  'Sendok & Alat Makan': 'baku', 'Balon': 'baku',
+  'Lakban, Lem & Foil': 'penolong', 'Label & ID Card': 'penolong',
+  'Kertas & Tissue': 'penolong', 'Benang & Resleting': 'penolong',
+  'Sarung Tangan & Masker': 'penolong', 'Pigmen, Pasta & Tinta': 'penolong',
+  'Minyak': 'penolong',
+};
+const jenisGrup = (g) => (g && JENIS_BAHAN.some(j => j.id === g.jenisBahan) ? g.jenisBahan : (JENIS_BAWAAN[g && g.nama] || ''));
+const GRUP_BAWAAN_LIST = GRUP_BAWAAN.map((nama, i) => ({ id: 'grup-bawaan-' + (i + 1), nama, jenisBahan: JENIS_BAWAAN[nama] || '' }));
 const grupItem = (it, namaGrup) => (it && (namaGrup || GRUP_BAWAAN).includes(it.grup) ? it.grup : 'Lainnya');
 
 const GREEN = '#15803d';
@@ -140,6 +161,9 @@ export default function Page() {
   const [sortMasuk, setSortMasuk] = useState('tgl-baru');
   const [sortKeluar, setSortKeluar] = useState('tgl-baru');
   const [grupFilter, setGrupFilter] = useState('semua');
+  const [jenisFilter, setJenisFilter] = useState('semua'); // semua | baku | penolong | jadi
+  const [fGrupBaruJenis, setFGrupBaruJenis] = useState('baku');
+  const [fGrupEditJenis, setFGrupEditJenis] = useState('baku');
   const [tampilKelolaGrup, setTampilKelolaGrup] = useState(false);
   const [fGrupBaru, setFGrupBaru] = useState('');
   const [editGrupId, setEditGrupId] = useState(null);
@@ -332,6 +356,25 @@ export default function Page() {
   const grupListUrut = [...grupListAktif].sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' }));
   const namaGrupAktif = grupListAktif.map(g => g.nama);
   const grupDari = (it) => grupItem(it, namaGrupAktif);
+  const jenisDariNamaGrup = (nama) => jenisGrup(grupListAktif.find(g => g.nama === nama) || { nama });
+  const jenisDariItem = (it) => jenisDariNamaGrup(grupDari(it));
+  // Grup yang tampil mengikuti pilihan jenis bahan; Semua Barang = semua grup.
+  const grupListJenis = jenisFilter === 'semua' ? grupListUrut : grupListUrut.filter(g => jenisGrup(g) === jenisFilter);
+  const jenisCounts = useMemo(() => {
+    const m = { semua: 0, baku: 0, penolong: 0, jadi: 0 };
+    doc.items.forEach(it => {
+      if (kategoriItem(it) !== 'gudang') return;
+      m.semua++;
+      const j = jenisGrup(grupListAktif.find(g => g.nama === grupItem(it, namaGrupAktif)) || {});
+      if (m[j] !== undefined) m[j]++;
+    });
+    return m;
+  }, [doc.items, doc.grupList]);
+  const pilihJenis = (j) => {
+    setJenisFilter(j);
+    // Saringan grup yang tidak masuk jenis terpilih dikembalikan ke Semua Grup.
+    if (j !== 'semua' && grupFilter !== 'semua' && jenisDariNamaGrup(grupFilter) !== j) setGrupFilter('semua');
+  };
 
   const grupCounts = useMemo(() => {
     const m = {};
@@ -344,6 +387,7 @@ export default function Page() {
   }, [doc.items, doc.grupList]);
 
   const stokTampil = itemsAktif.filter(it => {
+    if (kategori === 'gudang' && jenisFilter !== 'semua' && jenisDariItem(it) !== jenisFilter) return false;
     if (kategori === 'gudang' && grupFilter !== 'semua' && grupDari(it) !== grupFilter) return false;
     const q = cari.trim().toLowerCase();
     if (!q) return true;
@@ -471,7 +515,7 @@ export default function Page() {
     const salah = cekNamaGrup(nama, null);
     if (salah) return setGrupErr(salah);
     setGrupErr(''); setFGrupBaru('');
-    save({ ...doc, grupList: [...grupListAktif, { id: uid(), nama }] });
+    save({ ...doc, grupList: [...grupListAktif, { id: uid(), nama, jenisBahan: fGrupBaruJenis }] });
   };
   const simpanEditGrup = (g) => {
     if (g.nama === 'Lainnya') return setGrupErr('Grup "Lainnya" adalah penampung, tidak bisa diganti namanya.');
@@ -479,12 +523,12 @@ export default function Page() {
     const salah = cekNamaGrup(nama, g.id);
     if (salah) return setGrupErr(salah);
     setGrupErr(''); setEditGrupId(null); setFGrupEdit('');
-    if (nama === g.nama) return;
+    if (nama === g.nama && fGrupEditJenis === jenisGrup(g)) return;
     if (grupFilter === g.nama) setGrupFilter(nama);
     if (fGrup === g.nama) setFGrup(nama);
     save({
       ...doc,
-      grupList: grupListAktif.map(x => x.id === g.id ? { ...x, nama } : x),
+      grupList: grupListAktif.map(x => x.id === g.id ? { ...x, nama, jenisBahan: fGrupEditJenis } : x),
       items: doc.items.map(i => (kategoriItem(i) === 'gudang' && i.grup === g.nama) ? { ...i, grup: nama } : i),
     });
   };
@@ -744,10 +788,10 @@ export default function Page() {
     const list = items || itemsKat(kat);
     const aoa = [[`STOK ${namaKat(kat).toUpperCase()} — PT. MELEO MAHKOTA ABADI`], [`Diunduh ${fmtDate(today())}`], [],
       kat === 'gudang'
-        ? ['NO', 'KODE', 'NAMA BARANG', 'GRUP', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']
+        ? ['NO', 'KODE', 'NAMA BARANG', 'GRUP', 'JENIS BAHAN', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']
         : ['NO', 'KODE', 'NAMA BARANG', 'SATUAN', 'STOK', 'STOK (TEKS)', 'STOK MINIMUM', 'STATUS', 'LOKASI', 'ISI PER KEMASAN', 'SATUAN ISI']];
     list.forEach((it, i) => aoa.push(kat === 'gudang'
-      ? [i + 1, it.kode || '', it.nama || '', grupDari(it), it.satuan || '', bulat4(it.stok || 0),
+      ? [i + 1, it.kode || '', it.nama || '', grupDari(it), labelJenisBahan(jenisDariItem(it)), it.satuan || '', bulat4(it.stok || 0),
         formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']
       : [i + 1, it.kode || '', it.nama || '', it.satuan || '', bulat4(it.stok || 0),
         formatStok(it), it.stokMin || 0, statusOf(it).t, it.lokasi || '', it.isi || '', it.satuanIsi || '']));
@@ -789,7 +833,7 @@ export default function Page() {
     return aoa;
   }
   const colsStok = [5, 12, 46, 10, 12, 18, 13, 11, 16, 15, 12];
-  const colsStokGudang = [5, 12, 46, 22, 10, 12, 18, 13, 11, 16, 15, 12];
+  const colsStokGudang = [5, 12, 46, 22, 16, 10, 12, 18, 13, 11, 16, 15, 12];
   const colsEntri = [5, 13, 12, 46, 12, 10, 15, 18, 40];
   const colsRekap = [34, 15, 14, 16, 14, 12];
   function buatWb(judul) {
@@ -979,6 +1023,16 @@ export default function Page() {
               <h2 style={S.h2}>Stok {labelObjek}</h2>
               <p style={S.lead2}>{kategori === 'gudang' ? 'Daftar seluruh barang yang tersimpan di gudang beserta jumlah stok saat ini.' : 'Daftar seluruh sparepart mesin beserta jumlah stok saat ini.'}</p>
 
+              {kategori === 'gudang' && (
+                <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+                  {[{ id: 'semua', label: 'Semua Barang' }, ...JENIS_BAHAN].map(j => (
+                    <button key={j.id} type="button" onClick={() => pilihJenis(j.id)}
+                      style={{ ...S.btn, padding: '9px 18px', fontSize: 14, background: jenisFilter === j.id ? GREEN : '#fff', color: jenisFilter === j.id ? '#fff' : GREEN_DARK, border: '1px solid #cfe3d2', boxShadow: jenisFilter === j.id ? '0 2px 6px rgba(21,128,61,.35)' : 'none' }}>
+                      {j.label} ({jenisCounts[j.id] || 0} barang)
+                    </button>
+                  ))}
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
                 <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: 480 }}>
                   <span style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: '#9ca3af', fontSize: 15 }}>⌕</span>
@@ -992,8 +1046,8 @@ export default function Page() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Grup:</span>
                     <select style={{ ...S.input, marginBottom: 0, width: 'auto', maxWidth: '70vw' }} value={grupFilter} onChange={e => setGrupFilter(e.target.value)}>
-                      <option value="semua">Semua Grup ({itemsAktif.length} barang)</option>
-                      {grupListUrut.map(g => <option key={g.id} value={g.nama}>{g.nama} ({grupCounts[g.nama] || 0} barang)</option>)}
+                      <option value="semua">Semua Grup ({jenisCounts[jenisFilter] || 0} barang)</option>
+                      {grupListJenis.map(g => <option key={g.id} value={g.nama}>{g.nama} ({grupCounts[g.nama] || 0} barang)</option>)}
                     </select>
                   </div>
                 )}
@@ -1020,12 +1074,15 @@ export default function Page() {
                   {tampilKelolaGrup && (
                     <div style={{ ...S.panel, marginTop: 12, marginBottom: 0 }}>
                       <h3 style={S.h3}>Kelola Grup Barang</h3>
-                      <p style={{ ...S.muted, margin: '-8px 0 14px' }}>Satu pintu untuk menambah, mengubah nama, dan menghapus grup barang gudang. Mengubah nama grup memindahkan barang di dalamnya ke nama baru; menghapus grup memindahkan barangnya ke &ldquo;Lainnya&rdquo;.</p>
+                      <p style={{ ...S.muted, margin: '-8px 0 14px' }}>Satu pintu untuk menambah, mengubah nama dan jenis bahan, dan menghapus grup barang gudang. Mengubah nama grup memindahkan barang di dalamnya ke nama baru; menghapus grup memindahkan barangnya ke &ldquo;Lainnya&rdquo;. Grup &ldquo;Lainnya&rdquo; belum dipilah jenis bahannya dan hanya tampil di pilihan Semua Barang.</p>
                       {grupErr && <div style={S.err}>{grupErr}</div>}
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: 14 }}>
                         <input style={{ ...S.input, marginBottom: 0, flex: '1 1 240px', maxWidth: 420 }} placeholder="Nama grup baru, mis. Kemasan Kertas"
                           value={fGrupBaru} onChange={e => setFGrupBaru(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') tambahGrup(); }} />
+                        <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={fGrupBaruJenis} onChange={e => setFGrupBaruJenis(e.target.value)} aria-label="Jenis bahan grup baru">
+                          {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
+                        </select>
                         <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={tambahGrup}>+ Tambah Grup</button>
                       </div>
                       <div>
@@ -1036,6 +1093,9 @@ export default function Page() {
                                 <input style={{ ...S.input, marginBottom: 0, flex: '1 1 220px', maxWidth: 420 }} value={fGrupEdit}
                                   onChange={e => setFGrupEdit(e.target.value)}
                                   onKeyDown={e => { if (e.key === 'Enter') simpanEditGrup(g); }} autoFocus />
+                                <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={fGrupEditJenis} onChange={e => setFGrupEditJenis(e.target.value)} aria-label="Jenis bahan grup">
+                                  {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
+                                </select>
                                 <span style={{ display: 'flex', gap: 8, marginLeft: 10 }}>
                                   <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff', padding: '7px 14px', fontSize: 13 }} onClick={() => simpanEditGrup(g)}>Simpan</button>
                                   <button type="button" style={{ ...S.btn, background: '#fff', color: '#374151', border: '1px solid #d1d5db', padding: '7px 14px', fontSize: 13 }} onClick={() => { setEditGrupId(null); setGrupErr(''); }}>Batal</button>
@@ -1045,12 +1105,12 @@ export default function Page() {
                               <>
                                 <div>
                                   <span style={{ fontWeight: 600, fontSize: 14, color: '#111827' }}>{g.nama}</span>
-                                  <span style={{ ...S.muted, marginLeft: 8 }}>{grupCounts[g.nama] || 0} barang{g.nama === 'Lainnya' ? ' · penampung, tidak bisa diubah/dihapus' : ''}</span>
+                                  <span style={{ ...S.muted, marginLeft: 8 }}>{grupCounts[g.nama] || 0} barang{g.nama === 'Lainnya' ? ' · penampung belum dipilah, tidak bisa diubah/dihapus' : ' · ' + labelJenisBahan(jenisGrup(g))}</span>
                                 </div>
                                 {g.nama !== 'Lainnya' && (
                                   <span style={{ display: 'flex', gap: 8 }}>
                                     <button type="button" style={{ ...S.btn, background: '#e5e7eb', color: '#374151', padding: '6px 12px', fontSize: 13 }}
-                                      onClick={() => { setEditGrupId(g.id); setFGrupEdit(g.nama); setGrupErr(''); }}>Edit</button>
+                                      onClick={() => { setEditGrupId(g.id); setFGrupEdit(g.nama); setFGrupEditJenis(jenisGrup(g) || 'baku'); setGrupErr(''); }}>Edit</button>
                                     <button type="button" style={{ ...S.btn, background: '#fee2e2', color: '#b91c1c', padding: '6px 12px', fontSize: 13 }}
                                       onClick={() => hapusGrup(g)}>Hapus</button>
                                   </span>
@@ -1106,7 +1166,8 @@ export default function Page() {
                   {kategori === 'gudang' && (<>
                     <label style={S.label}>Grup Barang</label>
                     <select style={S.input} value={fGrup} onChange={e => { setFGrup(e.target.value); grupManualRef.current = true; }}>
-                      {grupListUrut.map(g => <option key={g.id} value={g.nama}>{g.nama}</option>)}
+                      {(grupListJenis.some(g => g.nama === fGrup) ? grupListJenis : [...grupListJenis, { id: 'grup-saat-ini', nama: fGrup }])
+                        .map(g => <option key={g.id} value={g.nama}>{g.nama}{jenisFilter === 'semua' && labelJenisBahan(jenisGrup(g)) ? ' · ' + labelJenisBahan(jenisGrup(g)) : ''}</option>)}
                     </select>
                     <div style={{ fontSize: 12, color: '#6b7280', margin: '-4px 0 10px', lineHeight: 1.5 }}>
                       Grup terisi otomatis mengikuti nama barang — boleh diganti manual bila kurang tepat.
@@ -1158,6 +1219,7 @@ export default function Page() {
                       <th style={S.th}>Kode</th>
                       <th style={S.th}>Nama {labelObjek}</th>
                       {kategori === 'gudang' && <th style={S.th}>Grup</th>}
+                      {kategori === 'gudang' && <th style={S.th}>Jenis Bahan</th>}
                       <th style={S.th}>Lokasi</th>
                       <th style={S.th}>Stok</th>
                       <th style={S.th}>Satuan</th>
@@ -1181,6 +1243,7 @@ export default function Page() {
                               <span style={{ background: '#e9f5ec', color: GREEN_DARK, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{grupDari(it)}</span>
                             </td>
                           )}
+                          {kategori === 'gudang' && <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{labelJenisBahan(jenisDariItem(it)) || '—'}</td>}
                           <td style={S.td}>{it.lokasi || '—'}</td>
                           <td style={{ ...S.td, fontWeight: 700, fontFamily: 'ui-monospace, monospace' }}>{formatStok(it)}</td>
                           <td style={S.td}>{it.satuan || '—'}</td>
