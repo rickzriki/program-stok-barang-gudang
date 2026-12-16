@@ -1074,15 +1074,21 @@ export default function Page() {
                   {tampilKelolaGrup && (
                     <div style={{ ...S.panel, marginTop: 12, marginBottom: 0 }}>
                       <h3 style={S.h3}>Kelola Grup Barang</h3>
-                      <p style={{ ...S.muted, margin: '-8px 0 14px' }}>Satu pintu untuk menambah, mengubah nama dan jenis bahan, dan menghapus grup barang gudang. Mengubah nama grup memindahkan barang di dalamnya ke nama baru; menghapus grup memindahkan barangnya ke &ldquo;Lainnya&rdquo;. Grup &ldquo;Lainnya&rdquo; belum dipilah jenis bahannya dan hanya tampil di pilihan Semua Barang.</p>
+                      <p style={{ ...S.muted, margin: '-8px 0 14px' }}>Satu pintu untuk menambah, mengubah nama dan jenis bahan, dan menghapus grup barang gudang. Untuk memindah grup dari Bahan Baku ke Bahan Penolong atau Bahan Jadi: klik Edit pada grupnya, ganti kolom Jenis Bahan, lalu Simpan. Mengubah nama grup memindahkan barang di dalamnya ke nama baru; menghapus grup memindahkan barangnya ke &ldquo;Lainnya&rdquo;. Grup &ldquo;Lainnya&rdquo; belum dipilah jenis bahannya dan hanya tampil di pilihan Semua Barang.</p>
                       {grupErr && <div style={S.err}>{grupErr}</div>}
-                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: 14 }}>
-                        <input style={{ ...S.input, marginBottom: 0, flex: '1 1 240px', maxWidth: 420 }} placeholder="Nama grup baru, mis. Kemasan Kertas"
-                          value={fGrupBaru} onChange={e => setFGrupBaru(e.target.value)}
-                          onKeyDown={e => { if (e.key === 'Enter') tambahGrup(); }} />
-                        <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={fGrupBaruJenis} onChange={e => setFGrupBaruJenis(e.target.value)} aria-label="Jenis bahan grup baru">
-                          {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
-                        </select>
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 14 }}>
+                        <div style={{ flex: '1 1 240px', maxWidth: 420 }}>
+                          <label style={S.label}>Nama Grup Baru</label>
+                          <input style={{ ...S.input, marginBottom: 0 }} placeholder="Nama grup baru, mis. Kemasan Kertas"
+                            value={fGrupBaru} onChange={e => setFGrupBaru(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') tambahGrup(); }} />
+                        </div>
+                        <div>
+                          <label style={S.label}>Jenis Bahan</label>
+                          <select style={{ ...S.input, marginBottom: 0, width: 'auto', minWidth: 170 }} value={fGrupBaruJenis} onChange={e => setFGrupBaruJenis(e.target.value)} aria-label="Jenis Bahan">
+                            {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
+                          </select>
+                        </div>
                         <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={tambahGrup}>+ Tambah Grup</button>
                       </div>
                       <div>
@@ -1090,12 +1096,18 @@ export default function Page() {
                           <div key={g.id} style={S.row}>
                             {editGrupId === g.id ? (
                               <>
-                                <input style={{ ...S.input, marginBottom: 0, flex: '1 1 220px', maxWidth: 420 }} value={fGrupEdit}
-                                  onChange={e => setFGrupEdit(e.target.value)}
-                                  onKeyDown={e => { if (e.key === 'Enter') simpanEditGrup(g); }} autoFocus />
-                                <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={fGrupEditJenis} onChange={e => setFGrupEditJenis(e.target.value)} aria-label="Jenis bahan grup">
-                                  {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
-                                </select>
+                                <div style={{ flex: '1 1 220px', maxWidth: 420 }}>
+                                  <label style={S.label}>Nama Grup</label>
+                                  <input style={{ ...S.input, marginBottom: 0 }} value={fGrupEdit}
+                                    onChange={e => setFGrupEdit(e.target.value)}
+                                    onKeyDown={e => { if (e.key === 'Enter') simpanEditGrup(g); }} autoFocus />
+                                </div>
+                                <div>
+                                  <label style={S.label}>Jenis Bahan</label>
+                                  <select style={{ ...S.input, marginBottom: 0, width: 'auto', minWidth: 170 }} value={fGrupEditJenis} onChange={e => setFGrupEditJenis(e.target.value)} aria-label="Jenis Bahan">
+                                    {JENIS_BAHAN.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
+                                  </select>
+                                </div>
                                 <span style={{ display: 'flex', gap: 8, marginLeft: 10 }}>
                                   <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff', padding: '7px 14px', fontSize: 13 }} onClick={() => simpanEditGrup(g)}>Simpan</button>
                                   <button type="button" style={{ ...S.btn, background: '#fff', color: '#374151', border: '1px solid #d1d5db', padding: '7px 14px', fontSize: 13 }} onClick={() => { setEditGrupId(null); setGrupErr(''); }}>Batal</button>
