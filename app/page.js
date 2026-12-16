@@ -923,6 +923,15 @@ export default function Page() {
                     value={cari} onChange={e => setCari(e.target.value)}
                   />
                 </div>
+                {kategori === 'gudang' && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Grup:</span>
+                    <select style={{ ...S.input, marginBottom: 0, width: 'auto', maxWidth: '70vw' }} value={grupFilter} onChange={e => setGrupFilter(e.target.value)}>
+                      <option value="semua">Semua Grup ({itemsAktif.length} barang)</option>
+                      {GRUP_LIST.map(g => <option key={g} value={g}>{g} ({grupCounts[g] || 0} barang)</option>)}
+                    </select>
+                  </div>
+                )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Urutkan:</span>
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
@@ -936,26 +945,6 @@ export default function Page() {
                 <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
                 <button style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={bukaFormTambah}>+ Tambah {labelObjek}</button>
               </div>
-
-              {kategori === 'gudang' && (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-                  {[['semua', 'Semua Grup', itemsAktif.length], ...GRUP_LIST.map(g => [g, g, grupCounts[g] || 0])].map(([id, label, jml]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setGrupFilter(id)}
-                      style={{
-                        padding: '7px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
-                        border: grupFilter === id ? `1px solid ${GREEN}` : '1px solid #d1d5db',
-                        background: grupFilter === id ? GREEN : '#fff',
-                        color: grupFilter === id ? '#fff' : '#374151',
-                        fontWeight: grupFilter === id ? 700 : 500,
-                        boxShadow: grupFilter === id ? '0 2px 6px rgba(21,128,61,.35)' : 'none',
-                      }}
-                    >{label} <span style={{ opacity: .75, fontFamily: 'ui-monospace, monospace' }}>{jml}</span></button>
-                  ))}
-                </div>
-              )}
 
               {tampilForm && (
                 <div style={S.panel}>
