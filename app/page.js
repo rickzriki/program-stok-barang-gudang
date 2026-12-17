@@ -76,14 +76,14 @@ const klasifikasiKategori = (nama) => {
   if (ada('ID CARD', 'LABEL', 'STIKER')) return 'Label & ID Card';
   return 'Lainnya';
 };
-/* Jenis bahan tiap barang: Bahan Baku / Bahan Penolong / Bahan Jadi.
+/* Jenis bahan tiap barang: Bahan Baku / Bahan Penolong / Barang Jadi.
    Barang lama mengikuti jenis bahan grup lamanya; Rizky mengoreksi lewat
    kolom Jenis Bahan di form edit barang. Lainnya = belum dipilah
    (jenis kosong), hanya tampil di pilihan Semua Barang. */
 const JENIS_BAHAN = [
   { id: 'baku', label: 'Bahan Baku' },
   { id: 'penolong', label: 'Bahan Penolong' },
-  { id: 'jadi', label: 'Bahan Jadi' },
+  { id: 'jadi', label: 'Barang Jadi' },
 ];
 const labelJenisBahan = (id) => (JENIS_BAHAN.find(j => j.id === id) || {}).label || '';
 const JENIS_BAWAAN = {
@@ -1064,7 +1064,7 @@ export default function Page() {
                       </div>
                     </div>
                     <div style={{ fontSize: 12, color: '#6b7280', margin: '-4px 0 10px', lineHeight: 1.5 }}>
-                      Jenis bahan menentukan barang tampil di pilihan Bahan Baku, Bahan Penolong, atau Bahan Jadi. Kategori hanya catatan keterangan — pilih dari yang sudah ada atau ketik baru. Keduanya terisi otomatis mengikuti nama barang dan boleh diganti manual.
+                      Jenis bahan menentukan barang tampil di pilihan Bahan Baku, Bahan Penolong, atau Barang Jadi. Kategori hanya catatan keterangan — pilih dari yang sudah ada atau ketik baru. Keduanya terisi otomatis mengikuti nama barang dan boleh diganti manual.
                     </div>
                   </>)}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
