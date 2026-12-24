@@ -388,17 +388,7 @@ export default function Page() {
 
   const stokUrut = useMemo(() => {
     const arr = [...stokTampil];
-    if (sortStok.startsWith('kategori:')) {
-      // Urutkan menurut kategori yang sudah ada: barang kategori terpilih
-      // tampil lebih dulu, lalu kategori lain A–Z; di dalam kategori yang
-      // sama urut nama barang A–Z.
-      const terpilih = sortStok.slice('kategori:'.length);
-      const peringkat = (it) => (kategoriDari(it) === terpilih ? 0 : 1);
-      arr.sort((a, b) => peringkat(a) - peringkat(b)
-        || kategoriDari(a).localeCompare(kategoriDari(b), 'id', { sensitivity: 'base' })
-        || (a.nama || '').localeCompare(b.nama || '', 'id'));
-    }
-    else if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
+    if (sortStok === 'nama-za') arr.sort((a, b) => (b.nama || '').localeCompare(a.nama || '', 'id'));
     else if (sortStok === 'stok-desc') arr.sort((a, b) => (b.stok || 0) - (a.stok || 0));
     else if (sortStok === 'stok-asc') {
       const peringkatStatus = (it) => {
@@ -1055,11 +1045,10 @@ export default function Page() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Urutkan:</span>
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
-                    <option value="nama-az">Nama A–Z</option>
-                    <option value="nama-za">Nama Z–A</option>
-                    {kategori === 'gudang' && daftarKategori.map(nama => <option key={nama} value={'kategori:' + nama}>{nama}</option>)}
+                    <option value="nama-az">A–Z</option>
+                    <option value="nama-za">Z–A</option>
                     <option value="stok-desc">Stok terbanyak</option>
-                    <option value="stok-asc">Stok tersedikit (Menipis → Habis)</option>
+                    <option value="stok-asc">Stok tersedikit</option>
                   </select>
                 </div>
                 <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
