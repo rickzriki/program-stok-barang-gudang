@@ -1047,8 +1047,8 @@ export default function Page() {
                   <select style={{ ...S.input, marginBottom: 0, width: 'auto' }} value={sortStok} onChange={e => setSortStok(e.target.value)}>
                     <option value="nama-az">A–Z</option>
                     <option value="nama-za">Z–A</option>
-                    <option value="stok-desc">Stok terbanyak</option>
                     <option value="stok-asc">Stok tersedikit</option>
+                    <option value="stok-desc">Stok terbanyak</option>
                   </select>
                 </div>
                 <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
