@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -653,6 +653,9 @@ export default function Page() {
     if (key[0] === 'w') return `Minggu ${key.slice(1)}`;
     return new Date(rekapTahun, +key.slice(1), 1).toLocaleDateString('id-ID', { month: 'long' });
   };
+  // Bulan kelompok minggu = bulan tanggal awal minggu itu (Minggu 1–4 Januari, 5–8 Februari, dst.)
+  const bulanMinggu = (w) => new Date(rekapTahun, 0, (w - 1) * 7 + 1).getMonth();
+  const namaBulan = (m) => new Date(rekapTahun, m, 1).toLocaleDateString('id-ID', { month: 'long' });
 
   const tahunTersedia = useMemo(() => {
     const ys = new Set([new Date().getFullYear()]);
@@ -1560,8 +1563,24 @@ export default function Page() {
                     <tbody>
                       {rekapTahunData.rows.map((r, idx) => {
                         const aktif = periodeAktif && periodeAktif.key === r.key;
+                        const wNum = rekapMode === 'minggu' ? +r.key.slice(1) : null;
+                        const bulanIni = wNum !== null ? bulanMinggu(wNum) : null;
+                        const bulanSebelum = idx > 0 && wNum !== null ? bulanMinggu(+rekapTahunData.rows[idx - 1].key.slice(1)) : null;
+                        const awalKelompok = wNum !== null && bulanIni !== bulanSebelum;
+                        const mingguKelompok = awalKelompok
+                          ? rekapTahunData.rows.filter(x => bulanMinggu(+x.key.slice(1)) === bulanIni).map(x => +x.key.slice(1))
+                          : [];
                         return (
-                          <tr key={r.key}
+                          <Fragment key={r.key}>
+                          {awalKelompok && (
+                            <tr>
+                              <td colSpan={6} style={{ padding: '10px', background: '#dcfce7', color: GREEN_DARK, fontWeight: 800, fontSize: 14, borderBottom: '1px solid #cfe3d2' }}>
+                                {namaBulan(bulanIni)} {rekapTahun}
+                                <span style={{ fontWeight: 600, fontSize: 13 }}> · Minggu {mingguKelompok[0]}{mingguKelompok.length > 1 ? `–${mingguKelompok[mingguKelompok.length - 1]}` : ''}</span>
+                              </td>
+                            </tr>
+                          )}
+                          <tr
                             onClick={() => setPeriodeAktif({ mode: rekapMode, tahun: rekapTahun, key: r.key })}
                             style={{ cursor: 'pointer', background: aktif ? '#dcfce7' : (idx % 2 ? '#f4f9f4' : '#fff') }}>
                             <td style={{ ...S.td, fontWeight: 600 }}>
@@ -1574,6 +1593,7 @@ export default function Page() {
                             <td style={{ ...S.td, fontFamily: 'ui-monospace, monospace', color: '#dc2626', fontWeight: 600 }}>-{fmtNum(r.totKeluar)}</td>
                             <td style={{ ...S.td, textAlign: 'right', fontWeight: 700, fontFamily: 'ui-monospace, monospace' }}>{r.selisih > 0 ? '+' : ''}{fmtNum(r.selisih)}</td>
                           </tr>
+                          </Fragment>
                         );
                       })}
                     </tbody>
