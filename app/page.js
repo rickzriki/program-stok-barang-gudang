@@ -198,6 +198,11 @@ export default function Page() {
   const [rekapTahun, setRekapTahun] = useState(new Date().getFullYear());
   const [periodeAktif, setPeriodeAktif] = useState(null);
   const [mingguRangkuman, setMingguRangkuman] = useState(null);
+  const [kelolaBarang, setKelolaBarang] = useState(false); // aksi Edit/Hapus di daftar stok hanya tampil saat Kelola dibuka
+  const [historiCari, setHistoriCari] = useState('');
+  const [historiItemId, setHistoriItemId] = useState(null);
+  const [historiFilter, setHistoriFilter] = useState('semua'); // semua | masuk | keluar
+  const [historiTampil, setHistoriTampil] = useState(10);
 
   const savingRef = useRef(false);
   const saveSeqRef = useRef(0);
@@ -328,6 +333,11 @@ export default function Page() {
     setBaris([barisBaru()]);
     setPeriodeAktif(null);
     setTampilForm(false);
+    setKelolaBarang(false);
+    setHistoriCari('');
+    setHistoriItemId(null);
+    setHistoriFilter('semua');
+    setHistoriTampil(10);
     setErr('');
   };
   const pindahMenu = (k) => {
@@ -412,6 +422,55 @@ export default function Page() {
   };
   const masukUrut = useMemo(() => urutRiwayat(masukAktif, sortMasuk), [masukAktif, sortMasuk]);
   const keluarUrut = useMemo(() => urutRiwayat(keluarAktif, sortKeluar), [keluarAktif, sortKeluar]);
+
+  /* ---------- Histori barang di Rekap: cari nama barang, lihat masuk/keluarnya ---------- */
+  const historiSaran = useMemo(() => {
+    const q = historiCari.trim().toLowerCase();
+    if (!q || historiItemId) return [];
+    return itemsAktif
+      .filter(it => (it.nama || '').toLowerCase().includes(q) || (it.kode || '').toLowerCase().includes(q))
+      .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id'))
+      .slice(0, 8);
+  }, [historiCari, historiItemId, itemsAktif]);
+  const historiItem = historiItemId ? itemById[historiItemId] : null;
+  const histori = useMemo(() => {
+    if (!historiItem || kategoriItem(historiItem) !== kategori) return null;
+    const entries = [
+      ...masukAktif.filter(e => e.itemId === historiItem.id).map(e => ({ ...e, jenis: 'masuk' })),
+      ...keluarAktif.filter(e => e.itemId === historiItem.id).map(e => ({ ...e, jenis: 'keluar' })),
+    ].sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || (a.jenis === b.jenis ? 0 : a.jenis === 'masuk' ? -1 : 1));
+    const totMasuk = entries.filter(e => e.jenis === 'masuk').reduce((a, e) => a + jmlKemasan(e), 0);
+    const totKeluar = entries.filter(e => e.jenis === 'keluar').reduce((a, e) => a + jmlKemasan(e), 0);
+    // Sisa setelah tiap catatan dihitung maju dari stok awal tersirat, supaya baris terakhir = stok sekarang.
+    let sisa = bulat4((historiItem.stok || 0) - totMasuk + totKeluar);
+    const rows = entries.map(e => {
+      sisa = bulat4(sisa + (e.jenis === 'masuk' ? jmlKemasan(e) : -jmlKemasan(e)));
+      return { ...e, sisa };
+    });
+    return { rows: [...rows].reverse(), totMasuk, totKeluar,
+      nMasuk: entries.filter(e => e.jenis === 'masuk').length,
+      nKeluar: entries.filter(e => e.jenis === 'keluar').length };
+  }, [historiItem, kategori, masukAktif, keluarAktif]);
+  const historiRows = histori ? histori.rows.filter(e => historiFilter === 'semua' || e.jenis === historiFilter) : [];
+  const unduhHistori = () => {
+    if (!historiItem || !histori) return;
+    const sat = historiItem.satuan || '';
+    const lines = [
+      `HISTORI ${labelObjek.toUpperCase()} — ${katInfo.menu.toUpperCase()}`,
+      `${historiItem.kode ? historiItem.kode + ' · ' : ''}${historiItem.nama}`,
+      `Stok sekarang: ${formatStok(historiItem)}`,
+      `Total masuk: +${fmtNum(histori.totMasuk)} ${sat} (${histori.nMasuk} catatan)`.trim(),
+      `Total keluar: -${fmtNum(histori.totKeluar)} ${sat} (${histori.nKeluar} catatan)`.trim(),
+      '',
+      ...historiRows.map(e => `${fmtDate(e.tanggal)} · ${e.jenis === 'masuk' ? 'MASUK' : 'KELUAR'} ${e.jenis === 'masuk' ? '+' : '-'}${formatJmlEntri(e)} · oleh ${e.oleh || '-'}${e.ket ? ' · ' + e.ket : ''} · sisa stok ${fmtNum(e.sisa)} ${sat}`.trim()),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `histori-${(historiItem.nama || 'barang').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   const resetForm = () => {
     setFKode(''); setFSatuan(''); setFNama(''); setFStokAwal('0'); setFStokMin('0'); setFLokasi(''); setFIsi(''); setFSatuanIsi(''); setFFoto(''); setFKategori('Lainnya'); setFJenisBahan(''); kategoriManualRef.current = false; jenisManualRef.current = false; setEditId(null);
@@ -1005,7 +1064,13 @@ export default function Page() {
                 </div>
                 <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
                 <button style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={bukaFormTambah}>+ Tambah {labelObjek}</button>
+                <button type="button" style={{ ...S.btn, background: kelolaBarang ? GREEN_DARK : '#fff', color: kelolaBarang ? '#fff' : GREEN_DARK, border: '1px solid #cfe3d2' }} onClick={() => setKelolaBarang(v => !v)}>
+                  {kelolaBarang ? 'Tutup Kelola' : `Kelola ${labelObjek}`}
+                </button>
               </div>
+              {kelolaBarang && (
+                <p style={{ ...S.muted, margin: '-6px 0 14px' }}>Mode Kelola terbuka — tombol Edit dan Hapus tampil di tiap baris {namaObjek}. Klik &ldquo;Tutup Kelola&rdquo; untuk menyembunyikannya lagi.</p>
+              )}
 
               {tampilForm && (
                 <div style={S.panel}>
@@ -1118,7 +1183,7 @@ export default function Page() {
                       <th style={S.th}>Stok</th>
                       <th style={S.th}>Satuan</th>
                       <th style={S.th}>Status</th>
-                      <th style={{ ...S.th, textAlign: 'right' }}>Aksi</th>
+                      {kelolaBarang && <th style={{ ...S.th, textAlign: 'right' }}>Aksi</th>}
                     </tr></thead>
                     <tbody>
                       {stokUrut.map((it, idx) => (
@@ -1142,6 +1207,7 @@ export default function Page() {
                           <td style={{ ...S.td, fontWeight: 700, fontFamily: 'ui-monospace, monospace' }}>{formatStok(it)}</td>
                           <td style={S.td}>{it.satuan || '—'}</td>
                           <td style={S.td}>{statusBadge(it)}</td>
+                          {kelolaBarang && (
                           <td style={{ ...S.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
                             <button
                               style={{ ...S.btn, background: '#e5e7eb', color: '#374151', padding: '6px 12px', fontSize: 13, marginRight: 8 }}
@@ -1152,6 +1218,7 @@ export default function Page() {
                               onClick={() => hapusBarang(it.id)}
                             >Hapus</button>
                           </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -1363,6 +1430,104 @@ export default function Page() {
             {tab === 'rekap' && (<>
               <h2 style={S.h2}>{kategori === 'gudang' ? 'Rekap Stok' : 'Rekap Stok Sparepart'}</h2>
               <p style={S.lead2}>Ringkasan pergerakan {namaObjek} masuk dan keluar per minggu, serta per bulan dalam satu tahun. Klik salah satu baris periode untuk melihat rincian per {namaObjek} pada periode itu. Di bagian bawah ada rangkuman mingguan: siapa yang sering mengambil {namaObjek} keluar, {namaObjek} yang sering masuk dan keluar, beserta keterangan keperluannya.</p>
+
+              <div style={S.panel}>
+                <h3 style={S.h3}>Histori {labelObjek}</h3>
+                <p style={{ ...S.muted, margin: '-8px 0 12px', fontSize: 14 }}>Ketik nama {namaObjek}, pilih dari saran yang muncul, lalu terlihat histori masuk dan keluar {namaObjek} tersebut.</p>
+                <div style={{ position: 'relative', maxWidth: 520 }}>
+                  <span style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: '#9ca3af', fontSize: 15 }}>⌕</span>
+                  <input
+                    style={{ ...S.input, marginBottom: 0, paddingLeft: 38 }}
+                    placeholder={`Ketik nama atau kode ${namaObjek}...`}
+                    value={historiCari}
+                    onChange={e => { setHistoriCari(e.target.value); setHistoriItemId(null); setHistoriFilter('semua'); setHistoriTampil(10); }}
+                  />
+                </div>
+                {historiCari.trim() && !historiItemId && (
+                  <div style={{ marginTop: 10, maxWidth: 640 }}>
+                    {historiSaran.map(it => (
+                      <button key={it.id} type="button"
+                        onClick={() => { setHistoriItemId(it.id); setHistoriCari(it.nama); setHistoriFilter('semua'); setHistoriTampil(10); }}
+                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', background: '#f4f9f4', border: '1px solid #dce5dc', borderRadius: 10, padding: '10px 14px', marginBottom: 6, cursor: 'pointer', fontFamily: 'inherit' }}>
+                        <span>
+                          <span style={{ fontWeight: 700, fontSize: 14, color: '#111827' }}>{it.kode ? it.kode + ' · ' : ''}{it.nama}</span>
+                          {kategori === 'gudang' && <span style={{ ...S.muted, display: 'block' }}>{labelJenisBahan(jenisDariItem(it)) || '—'} · {kategoriDari(it)}</span>}
+                        </span>
+                        <span style={{ ...S.muted, whiteSpace: 'nowrap', fontFamily: 'ui-monospace, monospace' }}>Stok {formatStok(it)}</span>
+                      </button>
+                    ))}
+                    {historiSaran.length === 0 && <p style={{ ...S.muted, margin: '4px 0 0' }}>Tidak ada {namaObjek} yang cocok dengan &ldquo;{historiCari.trim()}&rdquo;.</p>}
+                  </div>
+                )}
+                {historiItem && histori && (<>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '16px 0 12px' }}>
+                    <div style={{ fontWeight: 800, fontSize: 16, color: '#111827' }}>{historiItem.kode ? historiItem.kode + ' · ' : ''}{historiItem.nama}</div>
+                    <button type="button" style={{ ...S.btn, background: '#fff', color: GREEN_DARK, border: '1px solid #cfe3d2', padding: '7px 14px', fontSize: 13 }}
+                      onClick={() => { setHistoriItemId(null); setHistoriCari(''); setHistoriFilter('semua'); setHistoriTampil(10); }}>Ganti {labelObjek}</button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 14 }}>
+                    {[
+                      ['STOK SEKARANG', formatStok(historiItem)],
+                      ['TOTAL MASUK', `+${fmtNum(histori.totMasuk)} ${historiItem.satuan || ''}`.trim()],
+                      ['TOTAL KELUAR', `-${fmtNum(histori.totKeluar)} ${historiItem.satuan || ''}`.trim()],
+                      ['JUMLAH CATATAN', `${histori.rows.length}`],
+                    ].map(([label, val]) => (
+                      <div key={label} style={{ ...S.stat, padding: 14 }}>
+                        <div style={S.statLabel}>{label}</div>
+                        <div style={{ ...S.statVal, fontSize: 22 }}>{val}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+                    <div style={{ display: 'inline-flex', background: '#e5e7eb', borderRadius: 10, padding: 4, gap: 4 }}>
+                      {[['semua', 'Semua'], ['masuk', 'Masuk saja'], ['keluar', 'Keluar saja']].map(([id, label]) => (
+                        <button key={id} style={S.segBtn(historiFilter === id)} onClick={() => { setHistoriFilter(id); setHistoriTampil(10); }}>{label}</button>
+                      ))}
+                    </div>
+                    <button type="button" style={{ ...btnExport, marginLeft: 'auto' }} onClick={unduhHistori}>Unduh Histori (.txt)</button>
+                  </div>
+                  {historiRows.length === 0 ? (
+                    <p style={{ ...S.muted, margin: 0 }}>Belum ada catatan {historiFilter === 'masuk' ? 'masuk' : historiFilter === 'keluar' ? 'keluar' : 'masuk/keluar'} untuk {namaObjek} ini.</p>
+                  ) : (<>
+                    <div style={S.tableCard}>
+                      <div style={{ overflowX: 'auto' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680 }}>
+                          <thead><tr>
+                            <th style={S.th}>Tanggal</th>
+                            <th style={S.th}>Jenis</th>
+                            <th style={S.th}>Jumlah</th>
+                            <th style={S.th}>Oleh</th>
+                            <th style={S.th}>Keterangan</th>
+                            <th style={{ ...S.th, textAlign: 'right' }}>Sisa Stok</th>
+                          </tr></thead>
+                          <tbody>
+                            {historiRows.slice(0, historiTampil).map((e, idx) => (
+                              <tr key={e.jenis + '-' + e.id} style={{ background: idx % 2 ? '#f4f9f4' : '#fff' }}>
+                                <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{fmtDate(e.tanggal)}</td>
+                                <td style={S.td}>
+                                  <span style={{ background: e.jenis === 'masuk' ? '#dcfce7' : '#fee2e2', color: e.jenis === 'masuk' ? GREEN_DARK : '#b91c1c', fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{e.jenis === 'masuk' ? 'MASUK' : 'KELUAR'}</span>
+                                </td>
+                                <td style={{ ...S.td, fontWeight: 700, fontFamily: 'ui-monospace, monospace', color: e.jenis === 'masuk' ? GREEN : '#dc2626', whiteSpace: 'nowrap' }}>{e.jenis === 'masuk' ? '+' : '-'}{formatJmlEntri(e)}</td>
+                                <td style={S.td}>{e.oleh || '—'}</td>
+                                <td style={S.td}>{e.ket || '—'}</td>
+                                <td style={{ ...S.td, textAlign: 'right', fontWeight: 700, fontFamily: 'ui-monospace, monospace', whiteSpace: 'nowrap' }}>{fmtNum(e.sisa)} {historiItem.satuan || ''}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    {historiRows.length > historiTampil && (
+                      <button type="button" style={{ ...S.btn, background: '#fff', color: GREEN_DARK, border: '1px solid #cfe3d2', marginTop: 12 }}
+                        onClick={() => setHistoriTampil(v => v + 10)}>Tampilkan lebih banyak (sisa {historiRows.length - historiTampil} catatan lagi)</button>
+                    )}
+                    {historiTampil > 10 && historiRows.length > 10 && (
+                      <button type="button" style={{ ...S.btn, background: '#fff', color: '#374151', border: '1px solid #d1d5db', marginTop: 12, marginLeft: 8 }}
+                        onClick={() => setHistoriTampil(10)}>Tampilkan lebih sedikit</button>
+                    )}
+                  </>)}
+                </>)}
+              </div>
 
               <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', marginBottom: 16, flexWrap: 'wrap' }}>
                 <div style={{ display: 'inline-flex', background: '#e5e7eb', borderRadius: 10, padding: 4, gap: 4 }}>
