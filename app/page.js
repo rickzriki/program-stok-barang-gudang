@@ -104,50 +104,50 @@ const GREEN = '#15803d';
 const GREEN_DARK = '#166534';
 
 const S = {
-  header: { background: '#fff', borderBottom: `2px solid ${GREEN_DARK}` },
+  header: { background: '#fff', borderBottom: `3px solid ${GREEN_DARK}` },
   headerInner: { maxWidth: 1080, margin: '0 auto', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  brandName: { fontWeight: 800, fontSize: 16, color: '#111827' },
+  brandName: { fontWeight: 700, fontSize: 16, color: '#111827' },
   brandSub: { fontSize: 12, color: '#6b7280' },
   nav: { display: 'flex', gap: 4, marginLeft: 'auto', flexWrap: 'wrap' },
   navBtn: (active) => ({
-    display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 999,
-    background: active ? GREEN : '#eef2f7', border: 0,
+    display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 4,
+    background: active ? GREEN_DARK : '#fff', border: `1px solid ${active ? GREEN_DARK : '#cfe3d2'}`,
     color: active ? '#fff' : '#4b5563', fontWeight: active ? 700 : 600, fontSize: 14,
     cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
-    boxShadow: active ? '0 2px 6px rgba(21,128,61,.35)' : 'none',
+    boxShadow: 'none',
   }),
-  main: { background: '#eef3ee', minHeight: 'calc(100vh - 65px)' },
+  main: { background: '#f7faf7', minHeight: 'calc(100vh - 65px)' },
   col: { maxWidth: 1080, margin: '0 auto', padding: '28px 16px 40px' },
-  h1: { fontSize: 30, fontWeight: 800, color: '#111827', margin: '0 0 6px' },
-  h2: { fontSize: 28, fontWeight: 800, color: '#111827', margin: '0 0 6px' },
+  h1: { fontSize: 28, fontWeight: 700, color: '#111827', margin: '0 0 6px' },
+  h2: { fontSize: 26, fontWeight: 700, color: '#111827', margin: '0 0 6px' },
   lead2: { color: '#4b5563', fontSize: 15, margin: '0 0 20px' },
   label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 },
-  tableCard: { background: '#fff', border: '1px solid #dce5dc', borderRadius: 16, boxShadow: '0 2px 8px rgba(22,101,52,.07)', overflow: 'hidden' },
-  companyUnder: { fontSize: 12, fontWeight: 700, letterSpacing: 1.5, color: '#374151', marginTop: 8, textAlign: 'center' },
+  tableCard: { background: '#fff', border: '1px solid #cfe3d2', borderRadius: 4, boxShadow: '3px 3px 0 #e3efe5', overflow: 'hidden' },
+  companyUnder: { fontSize: 12, fontWeight: 600, color: '#374151', marginTop: 8, textAlign: 'center' },
   lead: { color: '#4b5563', fontSize: 15, margin: '0 0 24px', maxWidth: 640 },
   cardGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 20 },
-  card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.05)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' },
-  tile: (bg) => ({ width: 48, height: 48, borderRadius: 12, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, marginBottom: 12 }),
+  card: { background: '#fff', border: '1px solid #cfe3d2', borderRadius: 4, padding: 20, boxShadow: '3px 3px 0 #e3efe5', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' },
+  tile: (bg) => ({ width: 48, height: 48, borderRadius: 4, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, marginBottom: 12 }),
   cardTitle: { fontWeight: 700, fontSize: 16, color: '#111827', margin: '0 0 6px' },
   cardDesc: { fontSize: 13, color: '#6b7280', margin: '0 0 10px', lineHeight: 1.5 },
   cardCount: { fontSize: 12, color: '#374151', fontFamily: 'ui-monospace, monospace' },
   statGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 20 },
-  stat: { background: '#fff', border: '1px solid #dce5dc', borderTop: `4px solid ${GREEN}`, borderRadius: 16, padding: 18, boxShadow: '0 2px 8px rgba(22,101,52,.07)' },
-  statLabel: { fontSize: 11, fontWeight: 600, letterSpacing: 1, color: '#6b7280', marginBottom: 8 },
-  statVal: { fontSize: 30, fontWeight: 800, color: GREEN_DARK, fontFamily: 'ui-monospace, monospace' },
-  note: { background: '#fff', border: '1px solid #e5e7eb', borderLeft: '4px solid #b45309', borderRadius: 8, padding: '14px 16px', fontSize: 14, color: '#4b5563', lineHeight: 1.6 },
-  panel: { background: '#fff', border: '1px solid #dce5dc', borderRadius: 16, padding: 20, boxShadow: '0 2px 8px rgba(22,101,52,.07)', marginBottom: 16 },
-  h3: { margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: '#111827', borderLeft: `4px solid ${GREEN}`, paddingLeft: 10 },
-  input: { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 15, boxSizing: 'border-box', marginBottom: 10, fontFamily: 'inherit' },
-  btn: { padding: '10px 18px', borderRadius: 8, border: 0, fontSize: 15, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit' },
+  stat: { background: '#fff', border: '1px solid #cfe3d2', borderRadius: 4, padding: 18, boxShadow: '3px 3px 0 #e3efe5' },
+  statLabel: { fontSize: 13, fontWeight: 600, color: '#4b5563', marginBottom: 8 },
+  statVal: { fontSize: 30, fontWeight: 700, color: GREEN_DARK, fontVariantNumeric: 'tabular-nums' },
+  note: { background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 4, padding: '14px 16px', fontSize: 14, color: '#4b5563', lineHeight: 1.6 },
+  panel: { background: '#fff', border: '1px solid #cfe3d2', borderRadius: 4, padding: 20, boxShadow: '3px 3px 0 #e3efe5', marginBottom: 16 },
+  h3: { margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: GREEN_DARK },
+  input: { width: '100%', padding: '10px 12px', borderRadius: 4, border: '1px solid #b9d2be', background: '#fff', fontSize: 15, boxSizing: 'border-box', marginBottom: 10, fontFamily: 'inherit' },
+  btn: { padding: '10px 18px', borderRadius: 4, border: 0, fontSize: 15, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit' },
   row: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #f3f4f6' },
-  th: { textAlign: 'left', padding: '12px 10px', fontSize: 12, fontWeight: 700, letterSpacing: .5, color: GREEN_DARK, borderBottom: '2px solid #cfe3d2', textTransform: 'uppercase', background: '#e9f5ec', whiteSpace: 'nowrap' },
+  th: { textAlign: 'left', padding: '12px 10px', fontSize: 13, fontWeight: 700, color: '#fff', borderBottom: `2px solid ${GREEN_DARK}`, background: GREEN_DARK, whiteSpace: 'nowrap' },
   td: { padding: '12px 10px', fontSize: 14, borderBottom: '1px solid #eef2ee', color: '#1f2937' },
   muted: { color: '#6b7280', fontSize: 13 },
   err: { color: '#dc2626', fontSize: 13, marginBottom: 8 },
   subTabs: { display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' },
-  h3b: { fontSize: 22, fontWeight: 800, color: '#111827', margin: '26px 0 12px', borderLeft: `5px solid ${GREEN}`, paddingLeft: 12 },
-  segBtn: (active) => ({ padding: '8px 16px', borderRadius: 8, border: 0, fontSize: 14, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: active ? '#fff' : 'transparent', color: active ? GREEN : '#4b5563', boxShadow: active ? '0 1px 2px rgba(0,0,0,.08)' : 'none' }),
+  h3b: { fontSize: 22, fontWeight: 700, color: GREEN_DARK, margin: '26px 0 12px' },
+  segBtn: (active) => ({ padding: '8px 16px', borderRadius: 4, border: 0, fontSize: 14, cursor: 'pointer', fontWeight: 700, fontFamily: 'inherit', background: active ? '#fff' : 'transparent', color: active ? GREEN : '#4b5563', boxShadow: 'none', border: `1px solid ${active ? '#cfe3d2' : 'transparent'}` }),
 };
 
 export default function Page() {
@@ -353,7 +353,7 @@ export default function Page() {
   };
   const statusBadge = (it) => {
     const s = statusOf(it);
-    return <span style={{ background: s.bg, color: s.fg, fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>{s.t}</span>;
+    return <span style={{ background: s.bg, color: s.fg, fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 4 }}>{s.t}</span>;
   };
 
   const grupListAktif = (Array.isArray(doc.grupList) && doc.grupList.length) ? doc.grupList : GRUP_BAWAAN_LIST;
@@ -939,13 +939,12 @@ export default function Page() {
             {tab === 'beranda' && (<>
               <div style={{ marginBottom: 18 }}>
                 <h1 style={{ ...S.h1, fontSize: 26, marginBottom: 4 }}>Dashboard Stok</h1>
-                <p style={{ ...S.lead, margin: 0 }}>Ringkasan stok gudang dan sparepart mesin. Menu utama ada di bagian atas — pilih Menu Gudang atau Menu Sparepart Mesin untuk mulai bekerja.</p>
+                <p style={{ ...S.lead, margin: 0 }}>Ringkasan stok gudang dan sparepart mesin Cakung.</p>
               </div>
 
               <div style={S.statGrid}>
                 {statCards.map(s => (
                   <div key={s.label} style={S.stat}>
-                    <div style={{ width: 40, height: 40, borderRadius: 12, background: '#dcfce7', color: GREEN_DARK, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>{s.icon}</div>
                     <div style={S.statLabel}>{s.label}</div>
                     <div style={S.statVal}>{s.val}</div>
                   </div>
@@ -972,14 +971,14 @@ export default function Page() {
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
                         {[
-                          ['JENIS', s.jenis],
-                          ['TOTAL UNIT', fmtNum(s.totalUnit)],
-                          ['MENIPIS', s.hampirHabis],
-                          ['HABIS', s.habis],
+                          ['Jenis', s.jenis],
+                          ['Total unit', fmtNum(s.totalUnit)],
+                          ['Menipis', s.hampirHabis],
+                          ['Habis', s.habis],
                         ].map(([label, val]) => (
                           <div key={label}>
-                            <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.8, color: '#6b7280', marginBottom: 4 }}>{label}</div>
-                            <div style={{ fontSize: 20, fontWeight: 800, color: '#111827', fontFamily: 'ui-monospace, monospace' }}>{val}</div>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: '#4b5563', marginBottom: 4 }}>{label}</div>
+                            <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', fontFamily: 'ui-monospace, monospace' }}>{val}</div>
                           </div>
                         ))}
                       </div>
@@ -1030,7 +1029,7 @@ export default function Page() {
                 <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
                   {[{ id: 'semua', label: 'Semua Barang' }, ...JENIS_BAHAN].map(j => (
                     <button key={j.id} type="button" onClick={() => pilihJenis(j.id)}
-                      style={{ ...S.btn, padding: '9px 18px', fontSize: 14, background: jenisFilter === j.id ? GREEN : '#fff', color: jenisFilter === j.id ? '#fff' : GREEN_DARK, border: '1px solid #cfe3d2', boxShadow: jenisFilter === j.id ? '0 2px 6px rgba(21,128,61,.35)' : 'none' }}>
+                      style={{ ...S.btn, padding: '9px 18px', fontSize: 14, background: jenisFilter === j.id ? GREEN : '#fff', color: jenisFilter === j.id ? '#fff' : GREEN_DARK, border: '1px solid #cfe3d2', boxShadow: 'none' }}>
                       {j.label} ({jenisCounts[j.id] || 0} barang)
                     </button>
                   ))}
@@ -1192,7 +1191,7 @@ export default function Page() {
                           {kategori === 'gudang' && <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{labelJenisBahan(jenisDariItem(it)) || '—'}</td>}
                           {kategori === 'gudang' && (
                             <td style={S.td}>
-                              <span style={{ background: '#e9f5ec', color: GREEN_DARK, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{kategoriDari(it)}</span>
+                              <span style={{ background: '#e9f5ec', color: GREEN_DARK, fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 4, whiteSpace: 'nowrap' }}>{kategoriDari(it)}</span>
                             </td>
                           )}
                           <td style={S.td}>{it.lokasi || '—'}</td>
@@ -1259,7 +1258,7 @@ export default function Page() {
                   value={fKet} onChange={e => setFKet(e.target.value)}
                 />
 
-                <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.8, color: '#6b7280', margin: '6px 0 10px', textTransform: 'uppercase' }}>Daftar {labelObjek} ({baris.length} baris)</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', margin: '6px 0 10px' }}>Daftar {labelObjek} ({baris.length} baris)</div>
 
                 {baris.map((b, idx) => {
                   const info = infoBaris(b);
@@ -1289,7 +1288,7 @@ export default function Page() {
                           ? <div style={{ ...S.muted, margin: '-2px 0 8px' }}>Tidak ada {namaObjek} yang cocok dengan &ldquo;{b.cari.trim()}&rdquo;.</div>
                           : (
                             <div style={{ border: '1px solid #d1d5db', borderRadius: 10, margin: '-2px 0 10px', overflow: 'hidden' }}>
-                              <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, color: '#6b7280', padding: '8px 12px', background: '#f9fafb', textTransform: 'uppercase' }}>
+                              <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', padding: '8px 12px', background: '#f9fafb' }}>
                                 {cocok.length} {namaObjek} cocok - klik untuk memilih
                               </div>
                               {cocok.slice(0, 10).map(i => (
@@ -1453,7 +1452,7 @@ export default function Page() {
                 )}
                 {historiItem && histori && (<>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '16px 0 12px' }}>
-                    <div style={{ fontWeight: 800, fontSize: 16, color: '#111827' }}>{historiItem.kode ? historiItem.kode + ' · ' : ''}{historiItem.nama}</div>
+                    <div style={{ fontWeight: 700, fontSize: 16, color: '#111827' }}>{historiItem.kode ? historiItem.kode + ' · ' : ''}{historiItem.nama}</div>
                     <button type="button" style={{ ...S.btn, background: '#fff', color: GREEN_DARK, border: '1px solid #cfe3d2', padding: '7px 14px', fontSize: 13 }}
                       onClick={() => { setHistoriItemId(null); setHistoriCari(''); setHistoriFilter('semua'); setHistoriTampil(10); }}>Ganti {labelObjek}</button>
                   </div>
@@ -1497,7 +1496,7 @@ export default function Page() {
                               <tr key={e.jenis + '-' + e.id} style={{ background: idx % 2 ? '#f4f9f4' : '#fff' }}>
                                 <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{fmtDate(e.tanggal)}</td>
                                 <td style={S.td}>
-                                  <span style={{ background: e.jenis === 'masuk' ? '#dcfce7' : '#fee2e2', color: e.jenis === 'masuk' ? GREEN_DARK : '#b91c1c', fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{e.jenis === 'masuk' ? 'MASUK' : 'KELUAR'}</span>
+                                  <span style={{ background: e.jenis === 'masuk' ? '#dcfce7' : '#fee2e2', color: e.jenis === 'masuk' ? GREEN_DARK : '#b91c1c', fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 4, whiteSpace: 'nowrap' }}>{e.jenis === 'masuk' ? 'MASUK' : 'KELUAR'}</span>
                                 </td>
                                 <td style={{ ...S.td, fontWeight: 700, fontFamily: 'ui-monospace, monospace', color: e.jenis === 'masuk' ? GREEN : '#dc2626', whiteSpace: 'nowrap' }}>{e.jenis === 'masuk' ? '+' : '-'}{formatJmlEntri(e)}</td>
                                 <td style={S.td}>{e.oleh || '—'}</td>
@@ -1574,7 +1573,7 @@ export default function Page() {
                           <Fragment key={r.key}>
                           {awalKelompok && (
                             <tr>
-                              <td colSpan={6} style={{ padding: '10px', background: '#dcfce7', color: GREEN_DARK, fontWeight: 800, fontSize: 14, borderBottom: '1px solid #cfe3d2' }}>
+                              <td colSpan={6} style={{ padding: '10px', background: '#dcfce7', color: GREEN_DARK, fontWeight: 700, fontSize: 14, borderBottom: '1px solid #cfe3d2' }}>
                                 {namaBulan(bulanIni)} {rekapTahun}
                                 <span style={{ fontWeight: 600, fontSize: 13 }}> · Minggu {mingguKelompok[0]}{mingguKelompok.length > 1 ? `–${mingguKelompok[mingguKelompok.length - 1]}` : ''}</span>
                               </td>
@@ -1665,7 +1664,7 @@ export default function Page() {
                     Periode: <strong style={{ color: '#111827' }}>{labelPeriode(rangkumanMingguan.key)}</strong> · {weekRange(rekapTahun, +rangkumanMingguan.key.slice(1))} · Tahun {rekapTahun} · {katInfo.menu}
                   </p>
 
-                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.8, color: '#6b7280', marginBottom: 4, textTransform: 'uppercase' }}>Sering Mengambil {labelObjek} Keluar</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', marginBottom: 4 }}>Sering Mengambil {labelObjek} Keluar</div>
                   {rangkumanMingguan.pengambil.length === 0 && <p style={{ ...S.muted, margin: '2px 0 10px' }}>Tidak ada catatan {namaObjek} keluar pada minggu ini.</p>}
                   {rangkumanMingguan.pengambil.map((o, i) => (
                     <div key={i} style={S.row}>
@@ -1679,7 +1678,7 @@ export default function Page() {
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0 32px', marginTop: 18 }}>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.8, color: '#6b7280', marginBottom: 4, textTransform: 'uppercase' }}>{labelObjek} Sering Masuk</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', marginBottom: 4 }}>{labelObjek} Sering Masuk</div>
                       {rangkumanMingguan.barangMasuk.length === 0 && <p style={{ ...S.muted, margin: '2px 0 10px' }}>Tidak ada catatan {namaObjek} masuk pada minggu ini.</p>}
                       {rangkumanMingguan.barangMasuk.map((b, i) => (
                         <div key={i} style={S.row}>
@@ -1689,7 +1688,7 @@ export default function Page() {
                       ))}
                     </div>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.8, color: '#6b7280', marginBottom: 4, textTransform: 'uppercase' }}>{labelObjek} Sering Keluar</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', marginBottom: 4 }}>{labelObjek} Sering Keluar</div>
                       {rangkumanMingguan.barangKeluar.length === 0 && <p style={{ ...S.muted, margin: '2px 0 10px' }}>Tidak ada catatan {namaObjek} keluar pada minggu ini.</p>}
                       {rangkumanMingguan.barangKeluar.map((b, i) => (
                         <div key={i} style={S.row}>
@@ -1700,7 +1699,7 @@ export default function Page() {
                     </div>
                   </div>
 
-                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.8, color: '#6b7280', margin: '18px 0 4px', textTransform: 'uppercase' }}>Keterangan Keperluan ({labelObjek} Keluar)</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', margin: '18px 0 4px' }}>Keterangan Keperluan ({labelObjek} Keluar)</div>
                   {rangkumanMingguan.keperluan.length === 0 && <p style={{ ...S.muted, margin: '2px 0 0' }}>Tidak ada keterangan pada catatan {namaObjek} keluar minggu ini.</p>}
                   {rangkumanMingguan.keperluan.map((k2, i) => (
                     <div key={i} style={S.row}>
