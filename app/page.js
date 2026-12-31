@@ -199,6 +199,9 @@ export default function Page() {
   const [periodeAktif, setPeriodeAktif] = useState(null);
   const [mingguRangkuman, setMingguRangkuman] = useState(null);
   const [kelolaBarang, setKelolaBarang] = useState(false); // aksi Edit/Hapus di daftar stok hanya tampil saat Kelola dibuka
+  const [kelolaRiwayat, setKelolaRiwayat] = useState(false); // aksi Edit/Hapus di riwayat masuk/keluar hanya tampil saat Kelola dibuka
+  const [riwayatTampil, setRiwayatTampil] = useState(10); // riwayat masuk/keluar tampil sebagian dulu
+  const [editCatatan, setEditCatatan] = useState(null); // { jenis, id, tanggal, jumlah, oleh, ket }
   const [historiCari, setHistoriCari] = useState('');
   const [historiItemId, setHistoriItemId] = useState(null);
   const [historiFilter, setHistoriFilter] = useState('semua'); // semua | masuk | keluar
@@ -334,6 +337,9 @@ export default function Page() {
     setPeriodeAktif(null);
     setTampilForm(false);
     setKelolaBarang(false);
+    setKelolaRiwayat(false);
+    setRiwayatTampil(10);
+    setEditCatatan(null);
     setHistoriCari('');
     setHistoriItemId(null);
     setHistoriFilter('semua');
@@ -553,6 +559,39 @@ export default function Page() {
     if (!e) return;
     const items = doc.items.map(i => i.id === e.itemId ? { ...i, stok: Math.max(0, bulat4(i.stok + (jenis === 'masuk' ? -jmlKemasan(e) : jmlKemasan(e)))) } : i);
     save({ ...doc, items, [jenis]: list.filter(x => x.id !== id) });
+  };
+
+  const mulaiEditCatatan = (jenis, e) => {
+    setErr('');
+    setEditCatatan({ jenis, id: e.id, tanggal: e.tanggal || today(), jumlah: String(e.jumlah ?? ''), oleh: e.oleh || '', ket: e.ket || '' });
+  };
+
+  const simpanEditCatatan = () => {
+    if (!editCatatan) return;
+    const { jenis, id } = editCatatan;
+    const list = jenis === 'masuk' ? doc.masuk : doc.keluar;
+    const e = list.find(x => x.id === id);
+    if (!e) { setEditCatatan(null); return; }
+    const jumlahBaru = parseInt(editCatatan.jumlah) || 0;
+    if (jumlahBaru <= 0) return setErr('Jumlah harus lebih dari 0.');
+    if (!editCatatan.oleh.trim()) return setErr(jenis === 'masuk' ? 'Nama penerima wajib diisi.' : 'Nama pengambil wajib diisi.');
+    if (!editCatatan.tanggal) return setErr('Tanggal wajib diisi.');
+    // Jumlah kemasan mengikuti perbandingan satuan entri lama (mis. per pcs),
+    // supaya stok tetap selaras dengan catatan yang diedit.
+    const kemasanLama = jmlKemasan(e);
+    const kemasanBaru = e.satuanEntri && e.jumlah > 0 ? bulat4(jumlahBaru * (kemasanLama / e.jumlah)) : jumlahBaru;
+    const selisih = bulat4(kemasanBaru - kemasanLama);
+    const it = itemById[e.itemId];
+    if (jenis === 'keluar' && it && (it.stok || 0) < selisih - 1e-9) {
+      return setErr(`Stok ${it.nama} tidak cukup untuk jumlah keluar sebesar itu (tersisa ${formatStok(it)}).`);
+    }
+    const entriBaru = { ...e, tanggal: editCatatan.tanggal, jumlah: jumlahBaru, oleh: editCatatan.oleh.trim(), ket: editCatatan.ket.trim() };
+    if (e.satuanEntri) entriBaru.jumlahKemasan = kemasanBaru;
+    const items = doc.items.map(i => i.id === e.itemId
+      ? { ...i, stok: Math.max(0, bulat4((i.stok || 0) + (jenis === 'masuk' ? selisih : -selisih))) }
+      : i);
+    setEditCatatan(null);
+    save({ ...doc, items, [jenis]: list.map(x => x.id === id ? entriBaru : x) });
   };
 
   const ubahBaris = (kunci, patch) => setBaris(bs => bs.map(b => b.kunci === kunci ? { ...b, ...patch } : b));
@@ -918,7 +957,7 @@ export default function Page() {
             <div style={{ maxWidth: 1080, margin: '0 auto', padding: '2px 16px 6px', display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
               <nav style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                 {subItems.map(n => (
-                  <button key={n.id} onClick={() => setTab(n.id)} style={S.navBtn(tab === n.id)}>
+                  <button key={n.id} onClick={() => { setTab(n.id); setRiwayatTampil(10); setKelolaRiwayat(false); setEditCatatan(null); }} style={S.navBtn(tab === n.id)}>
                     {n.icon}{n.label}
                   </button>
                 ))}
@@ -1357,13 +1396,16 @@ export default function Page() {
 
               <h3 style={S.h3b}>Riwayat {labelObjek} {tab === 'masuk' ? 'Masuk' : 'Keluar'}</h3>
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" style={{ ...S.btn, background: kelolaRiwayat ? GREEN_DARK : '#fff', color: kelolaRiwayat ? '#fff' : GREEN_DARK, border: '1px solid #cfe3d2' }} onClick={() => { setKelolaRiwayat(v => !v); setEditCatatan(null); }}>
+                  {kelolaRiwayat ? 'Tutup Kelola' : 'Kelola'}
+                </button>
                 <button type="button" style={btnExport} onClick={exportMenuXlsx}>Export Excel (.xlsx)</button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ ...S.muted, whiteSpace: 'nowrap' }}>Urutkan:</span>
                   <select
                     style={{ ...S.input, marginBottom: 0, width: 'auto' }}
                     value={tab === 'masuk' ? sortMasuk : sortKeluar}
-                    onChange={e => (tab === 'masuk' ? setSortMasuk : setSortKeluar)(e.target.value)}
+                    onChange={e => { (tab === 'masuk' ? setSortMasuk : setSortKeluar)(e.target.value); setRiwayatTampil(10); }}
                   >
                     <option value="tgl-baru">Tanggal terbaru</option>
                     <option value="tgl-lama">Tanggal terlama</option>
@@ -1373,6 +1415,40 @@ export default function Page() {
                   </select>
                 </div>
               </div>
+              {kelolaRiwayat && (
+                <p style={{ ...S.muted, margin: '-4px 0 12px' }}>Mode Kelola terbuka — tombol Edit dan Hapus tampil di tiap baris riwayat. Klik &ldquo;Tutup Kelola&rdquo; untuk menyembunyikannya lagi.</p>
+              )}
+              {editCatatan && editCatatan.jenis === tab && (
+                <div style={{ ...S.panel, marginBottom: 16 }}>
+                  <h3 style={S.h3}>Edit Catatan {tab === 'masuk' ? 'Masuk' : 'Keluar'} — {itemName((tab === 'masuk' ? doc.masuk : doc.keluar).find(x => x.id === editCatatan.id)?.itemId)}</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+                    <div>
+                      <label style={S.label}>Tanggal</label>
+                      <input style={{ ...S.input, marginBottom: 0 }} type="date" value={editCatatan.tanggal} onChange={e => setEditCatatan(c => ({ ...c, tanggal: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label style={S.label}>Jumlah{(tab === 'masuk' ? doc.masuk : doc.keluar).find(x => x.id === editCatatan.id)?.satuanEntri ? ` (${(tab === 'masuk' ? doc.masuk : doc.keluar).find(x => x.id === editCatatan.id).satuanEntri})` : ''}</label>
+                      <input style={{ ...S.input, marginBottom: 0 }} type="number" min="1" value={editCatatan.jumlah} onChange={e => setEditCatatan(c => ({ ...c, jumlah: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label style={S.label}>{tab === 'masuk' ? 'Diterima Oleh' : 'Diambil Oleh'}</label>
+                      <input style={{ ...S.input, marginBottom: 0 }} value={editCatatan.oleh} onChange={e => setEditCatatan(c => ({ ...c, oleh: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label style={S.label}>Keterangan</label>
+                      <input style={{ ...S.input, marginBottom: 0 }} value={editCatatan.ket} onChange={e => setEditCatatan(c => ({ ...c, ket: e.target.value }))} />
+                    </div>
+                  </div>
+                  <p style={{ ...S.muted, margin: '10px 0 12px' }}>Mengubah jumlah akan menyesuaikan stok {namaObjek} secara otomatis.</p>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" style={{ ...S.btn, background: GREEN, color: '#fff' }} onClick={simpanEditCatatan}>Simpan Perubahan</button>
+                    <button type="button" style={{ ...S.btn, background: '#eef2f7', color: GREEN_DARK }} onClick={() => setEditCatatan(null)}>Batal</button>
+                  </div>
+                </div>
+              )}
+              {(tab === 'masuk' ? masukUrut : keluarUrut).length > 0 && (
+                <p style={{ ...S.muted, margin: '0 0 8px' }}>Menampilkan {Math.min(riwayatTampil, (tab === 'masuk' ? masukUrut : keluarUrut).length)} dari {(tab === 'masuk' ? masukUrut : keluarUrut).length} catatan.</p>
+              )}
               <div style={S.tableCard}>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
@@ -1382,10 +1458,10 @@ export default function Page() {
                       <th style={S.th}>Jumlah</th>
                       <th style={S.th}>{tab === 'masuk' ? 'Diterima Oleh' : 'Diambil Oleh'}</th>
                       <th style={S.th}>Keterangan</th>
-                      <th style={{ ...S.th, textAlign: 'right' }}>Aksi</th>
+                      {kelolaRiwayat && <th style={{ ...S.th, textAlign: 'right' }}>Aksi</th>}
                     </tr></thead>
                     <tbody>
-                      {(tab === 'masuk' ? masukUrut : keluarUrut).map((e, idx) => (
+                      {(tab === 'masuk' ? masukUrut : keluarUrut).slice(0, riwayatTampil).map((e, idx) => (
                         <tr key={e.id} style={{ background: idx % 2 ? '#f4f9f4' : '#fff' }}>
                           <td style={{ ...S.td, whiteSpace: 'nowrap' }}>{fmtDate(e.tanggal)}</td>
                           <td style={{ ...S.td, fontWeight: 600 }}>{itemName(e.itemId)}</td>
@@ -1394,12 +1470,18 @@ export default function Page() {
                           </td>
                           <td style={S.td}>{e.oleh || '—'}</td>
                           <td style={S.td}>{e.ket || '—'}</td>
-                          <td style={{ ...S.td, textAlign: 'right' }}>
-                            <button
-                              style={{ ...S.btn, background: '#fee2e2', color: '#b91c1c', padding: '6px 12px', fontSize: 13 }}
-                              onClick={() => hapusCatatan(tab, e.id)}
-                            >Hapus</button>
-                          </td>
+                          {kelolaRiwayat && (
+                            <td style={{ ...S.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <button
+                                style={{ ...S.btn, background: '#eef2f7', color: GREEN_DARK, padding: '6px 12px', fontSize: 13, marginRight: 6 }}
+                                onClick={() => mulaiEditCatatan(tab, e)}
+                              >Edit</button>
+                              <button
+                                style={{ ...S.btn, background: '#fee2e2', color: '#b91c1c', padding: '6px 12px', fontSize: 13 }}
+                                onClick={() => hapusCatatan(tab, e.id)}
+                              >Hapus</button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -1416,6 +1498,18 @@ export default function Page() {
                   </div>
                 )}
               </div>
+              {(tab === 'masuk' ? masukUrut : keluarUrut).length > riwayatTampil && (
+                <div style={{ textAlign: 'center', marginTop: 12 }}>
+                  <button type="button" style={{ ...S.btn, background: '#fff', color: GREEN_DARK, border: '1px solid #cfe3d2' }}
+                    onClick={() => setRiwayatTampil(v => v + 10)}>Tampilkan lebih banyak (sisa {(tab === 'masuk' ? masukUrut : keluarUrut).length - riwayatTampil} catatan lagi)</button>
+                </div>
+              )}
+              {(tab === 'masuk' ? masukUrut : keluarUrut).length > 10 && riwayatTampil >= (tab === 'masuk' ? masukUrut : keluarUrut).length && (
+                <div style={{ textAlign: 'center', marginTop: 12 }}>
+                  <button type="button" style={{ ...S.btn, background: '#fff', color: GREEN_DARK, border: '1px solid #cfe3d2' }}
+                    onClick={() => setRiwayatTampil(10)}>Tampilkan lebih sedikit</button>
+                </div>
+              )}
             </>)}
 
             {tab === 'rekap' && (<>
